@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PULSE REMOTE // Host Controller</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            background-image: radial-gradient(at 50% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 50%);
+        }
+        .font-display { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+        }
+        .remote-btn { transition: all 0.15s ease; }
+        .remote-btn:active { transform: scale(0.96); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 max-w-lg mx-auto pb-12">
+
+    <!-- Top Bar -->
+    <header class="glass-panel p-3.5 rounded-2xl flex justify-between items-center mb-4">
+        <div class="flex items-center gap-2.5">
+            <a href="admin.html" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300">
+                <i class="fas fa-arrow-left text-xs"></i>
+            </a>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-sky-400">HOST REMOTE</span>
+                    <span id="remRoomCode" class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-display font-extrabold text-xs">------</span>
+                </div>
+                <div id="remSessionTitle" class="text-xs font-semibold text-white truncate max-w-[170px]">-</div>
+            </div>
+        </div>
+
+        <a id="openProjectorLink" href="presenter.html" target="_blank" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-xs font-bold transition-all">
+            <i class="fas fa-tv mr-1"></i> จอฉาย
+        </a>
+    </header>
+
+    <!-- Primary Flow Remote Card -->
+    <section class="glass-panel p-5 rounded-3xl space-y-4 mb-4">
+        <div class="flex justify-between items-center">
+            <span class="text-xs text-slate-400 font-semibold">สถานะจอหลักตอนนี้:</span>
+            <span id="remStatusBadge" class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-display font-bold text-xs">LOBBY</span>
+        </div>
+
+        <!-- Giant Next Action Button -->
+        <button id="remMainActionBtn" onclick="triggerNextSmartStep()" class="remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5">
+            <i class="fas fa-play"></i> <span id="remMainActionLabel">เริ่มปล่อยคำถามข้อที่ 1</span>
+        </button>
+
+        <!-- Quick Stage Jump Buttons -->
+        <div class="grid grid-cols-3 gap-2">
+            <button onclick="setSessionStatus('LOBBY')" class="remote-btn py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">
+                <i class="fas fa-qrcode text-sky-400 block mb-1"></i> หน้า QR
+            </button>
+            <button onclick="setSessionStatus('LEADERBOARD')" class="remote-btn py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-amber-300">
+                <i class="fas fa-trophy block mb-1"></i> ดูอันดับ
+            </button>
+            <button onclick="addExtraTime(15)" class="remote-btn py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-emerald-300">
+                <i class="fas fa-clock block mb-1"></i> +15 วินาที
+            </button>
+        </div>
+
+        <!-- Room Controls: Lock Room & Mini QR Overlay -->
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+            <button id="btnToggleLock" onclick="toggleRoomLock()" class="remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
+                <i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคนเข้า</span>
+            </button>
+            <button id="btnToggleMiniQr" onclick="toggleMiniQr()" class="remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
+                <i class="fas fa-qrcode text-slate-400"></i> <span>QR มุมจอ: ปิด</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Tabs: Questions Queue vs Players Management -->
+    <div class="grid grid-cols-2 gap-2 p-1 glass-panel rounded-2xl mb-4">
+        <button id="tabBtnQuestions" onclick="switchTab('questions')" class="py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs transition-all">
+            รายการคำถาม (<span id="tabQCount">0</span>)
+        </button>
+        <button id="tabBtnPlayers" onclick="switchTab('players')" class="py-2 rounded-xl text-slate-300 font-bold text-xs transition-all">
+            จัดการสมาชิก (<span id="tabPCount">0</span>)
+        </button>
+    </div>
+
+    <!-- Tab 1: Questions List -->
+    <section id="panelQuestions" class="space-y-2.5 flex-1">
+        <div class="flex justify-between items-center px-1">
+            <span class="text-xs text-slate-400">กดที่ข้อเพื่อยิงขึ้นจอทันที</span>
+            <button onclick="resetAllScores()" class="text-xs text-rose-400 font-bold hover:underline">
+                <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนนทั้งหมด
+            </button>
+        </div>
+        <div id="remQuestionsList" class="space-y-2"></div>
+    </section>
+
+    <!-- Tab 2: Players Roster & Kick -->
+    <section id="panelPlayers" class="hidden space-y-2.5 flex-1">
+        <div class="px-1 text-xs text-slate-400">
+            กดปุ่ม <strong class="text-rose-400">เตะออก</strong> เพื่อลบสมาชิกและคะแนนออกจากห้องทันที
+        </div>
+        <div id="remPlayersList" class="space-y-2"></div>
+    </section>
+
+    <script>
+        const SUPABASE_URL = 'https://jxjtaothbnptpfmxuvxb.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4anRhb3RoYm5wdHBmbXh1dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzc4OTksImV4cCI6MjExMTUxMzg5OX0.77TgjQEOrAjBMl-PMu7unX4WXKHsEVvkNVMrZg2C7O8';
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let sessionId = urlParams.get('session_id');
+        let sessionData = null;
+        let questionsList = [];
+        let participantsList = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function switchTab(tab) {
+            const isQ = tab === 'questions';
+            document.getElementById('panelQuestions').classList.toggle('hidden', !isQ);
+            document.getElementById('panelPlayers').classList.toggle('hidden', isQ);
+
+            document.getElementById('tabBtnQuestions').className = isQ
+                ? 'py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs transition-all'
+                : 'py-2 rounded-xl text-slate-300 font-bold text-xs transition-all';
+            document.getElementById('tabBtnPlayers').className = !isQ
+                ? 'py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs transition-all'
+                : 'py-2 rounded-xl text-slate-300 font-bold text-xs transition-all';
+        }
+
+        async function initController() {
+            const { data: { session } } = await db.auth.getSession();
+            if (!session || !session.user) {
+                window.location.replace('index.html');
+                return;
+            }
+
+            if (!sessionId) {
+                const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
+                if (latest && latest.length > 0) {
+                    sessionId = latest[0].id;
+                    window.history.replaceState({}, '', `?session_id=${sessionId}`);
+                } else {
+                    window.location.replace('admin.html');
+                    return;
+                }
+            }
+
+            const { data: sess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
+            if (!sess) {
+                window.location.replace('admin.html');
+                return;
+            }
+            sessionData = sess;
+
+            document.getElementById('remRoomCode').textContent = sess.room_code;
+            document.getElementById('remSessionTitle').textContent = sess.title;
+            document.getElementById('openProjectorLink').href = `presenter.html?session_id=${sessionId}`;
+
+            await loadQuestions();
+            await loadParticipants();
+            subscribeRemoteRealtime();
+            updateRemoteUI();
+        }
+
+        async function loadQuestions() {
+            if (!sessionData.active_deck_id) return;
+            const { data } = await db.from('live_questions').select('*').eq('deck_id', sessionData.active_deck_id).order('order_index', { ascending: true });
+            questionsList = data || [];
+            document.getElementById('tabQCount').textContent = questionsList.length;
+            renderQuestionsQueue();
+        }
+
+        async function loadParticipants() {
+            const { data } = await db.from('live_participants').select('*').eq('session_id', sessionId).order('score', { ascending: false });
+            participantsList = data || [];
+            document.getElementById('tabPCount').textContent = participantsList.length;
+            renderPlayersList();
+        }
+
+        function subscribeRemoteRealtime() {
+            db.channel(`remote_${sessionId}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionId}` }, (payload) => {
+                    sessionData = payload.new;
+                    updateRemoteUI();
+                    renderQuestionsQueue();
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'live_participants', filter: `session_id=eq.${sessionId}` }, () => loadParticipants())
+                .subscribe();
+        }
+
+        function updateRemoteUI() {
+            document.getElementById('remStatusBadge').textContent = sessionData.status;
+
+            // Lock button state
+            const lockBtn = document.getElementById('btnToggleLock');
+            if (sessionData.is_locked) {
+                lockBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs font-bold text-rose-300 flex items-center justify-center gap-1.5';
+                lockBtn.innerHTML = '<i class="fas fa-lock"></i> <span>ห้องถูกล็อกอยู่</span>';
+            } else {
+                lockBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5';
+                lockBtn.innerHTML = '<i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคนเข้า</span>';
+            }
+
+            // Mini QR button state
+            const qrBtn = document.getElementById('btnToggleMiniQr');
+            if (sessionData.show_mini_qr) {
+                qrBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/50 text-xs font-bold text-sky-300 flex items-center justify-center gap-1.5';
+                qrBtn.innerHTML = '<i class="fas fa-qrcode"></i> <span>QR มุมจอ: เปิด</span>';
+            } else {
+                qrBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5';
+                qrBtn.innerHTML = '<i class="fas fa-qrcode text-slate-400"></i> <span>QR มุมจอ: ปิด</span>';
+            }
+
+            // Primary Next Action Button
+            const btn = document.getElementById('remMainActionBtn');
+            const label = document.getElementById('remMainActionLabel');
+            if (questionsList.length === 0) {
+                label.textContent = 'ไม่มีโจทย์ในชุดข้อสอบนี้';
+                return;
+            }
+
+            const currentIdx = questionsList.findIndex(q => q.id === sessionData.current_question_id);
+
+            if (sessionData.status === 'LOBBY') {
+                label.textContent = 'เริ่มปล่อยคำถามข้อที่ 1';
+                btn.className = 'remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5';
+            } else if (sessionData.status === 'QUESTION') {
+                label.textContent = 'หยุดเวลา & แสดงเฉลย';
+                btn.className = 'remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5';
+            } else if (sessionData.status === 'REVEAL') {
+                label.textContent = 'แสดงอันดับคะแนน (Leaderboard)';
+                btn.className = 'remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5';
+            } else if (sessionData.status === 'LEADERBOARD') {
+                if (currentIdx + 1 < questionsList.length) {
+                    label.textContent = `ปล่อยคำถามข้อถัดไป (ข้อที่ ${currentIdx + 2})`;
+                    btn.className = 'remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5';
+                } else {
+                    label.textContent = 'จบเกม & ฉลองแชมป์บนจอหลัก';
+                    btn.className = 'remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5';
+                }
+            } else {
+                label.textContent = 'กลับหน้า QR เริ่มรอบใหม่';
+            }
+        }
+
+        async function triggerNextSmartStep() {
+            if (questionsList.length === 0) return;
+            const currentIdx = questionsList.findIndex(q => q.id === sessionData.current_question_id);
+
+            if (sessionData.status === 'LOBBY') {
+                await launchQuestion(questionsList[0].id);
+            } else if (sessionData.status === 'QUESTION') {
+                await setSessionStatus('REVEAL');
+            } else if (sessionData.status === 'REVEAL') {
+                await setSessionStatus('LEADERBOARD');
+            } else if (sessionData.status === 'LEADERBOARD') {
+                if (currentIdx + 1 < questionsList.length) {
+                    await launchQuestion(questionsList[currentIdx + 1].id);
+                } else {
+                    await setSessionStatus('FINISHED');
+                }
+            } else {
+                await setSessionStatus('LOBBY');
+            }
+        }
+
+        async function launchQuestion(qId) {
+            const q = questionsList.find(item => item.id === qId);
+            if (!q) return;
+            await db.from('live_sessions').update({
+                status: 'QUESTION',
+                current_question_id: q.id,
+                question_started_at: new Date().toISOString(),
+                time_limit: Number(q.time_limit ?? 30)
+            }).eq('id', sessionId);
+        }
+
+        async function setSessionStatus(newStatus) {
+            await db.from('live_sessions').update({ status: newStatus }).eq('id', sessionId);
+        }
+
+        async function toggleRoomLock() {
+            await db.from('live_sessions').update({ is_locked: !sessionData.is_locked }).eq('id', sessionId);
+        }
+
+        async function toggleMiniQr() {
+            await db.from('live_sessions').update({ show_mini_qr: !sessionData.show_mini_qr }).eq('id', sessionId);
+        }
+
+        async function addExtraTime(extra) {
+            const limit = Number(sessionData.time_limit || 0);
+            if (limit <= 0) return;
+            await db.from('live_sessions').update({ time_limit: limit + extra }).eq('id', sessionId);
+            Swal.fire({ icon: 'success', title: `เพิ่มเวลา +${extra} วินาทีแล้ว`, timer: 800, showConfirmButton: false, background: '#111827', color: '#fff' });
+        }
+
+        async function resetAllScores() {
+            const res = await Swal.fire({
+                title: 'รีเซ็ตคะแนนทุกคนเป็น 0?',
+                icon: 'warning',
+                background: '#111827',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'รีเซ็ตเลย'
+            });
+            if (!res.isConfirmed) return;
+            await db.from('live_responses').delete().eq('session_id', sessionId);
+            await db.from('live_participants').update({ score: 0 }).eq('session_id', sessionId);
+            await setSessionStatus('LOBBY');
+        }
+
+        function renderQuestionsQueue() {
+            const box = document.getElementById('remQuestionsList');
+            box.innerHTML = questionsList.map((q, idx) => {
+                const isLive = sessionData.current_question_id === q.id && sessionData.status === 'QUESTION';
+                const plain = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, '[...]').replace(/[#*`$]/g, '').slice(0, 50);
+                return `
+                    <div onclick="launchQuestion('${q.id}')" class="p-3.5 rounded-2xl border cursor-pointer transition-all ${isLive ? 'bg-sky-500/20 border-sky-400' : 'glass-panel hover:border-white/25'}">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-sky-300">ข้อที่ ${idx + 1}</span>
+                            <span class="text-amber-300 font-mono">${q.time_limit > 0 ? `${q.time_limit}s` : 'Manual'}</span>
+                        </div>
+                        <div class="text-xs text-white truncate">${escapeHtml(plain)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPlayersList() {
+            const box = document.getElementById('remPlayersList');
+            if (participantsList.length === 0) {
+                box.innerHTML = `<div class="glass-panel p-8 rounded-2xl text-center text-xs text-slate-400">ยังไม่มีผู้เข้าร่วมในห้อง</div>`;
+                return;
+            }
+            box.innerHTML = participantsList.map((p, idx) => `
+                <div class="glass-panel p-3.5 rounded-2xl flex justify-between items-center gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-xs font-bold text-slate-400 w-5">#${idx + 1}</span>
+                        <div class="truncate">
+                            <div class="text-sm font-bold text-white truncate">${escapeHtml(p.nickname)}</div>
+                            <div class="text-[11px] text-amber-300 font-semibold">${p.score || 0} คะแนน</div>
+                        </div>
+                    </div>
+                    <button onclick="kickMember('${p.id}', '${escapeHtml(p.nickname)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-bold shrink-0 transition-all">
+                        <i class="fas fa-user-slash mr-1"></i> เตะออก
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function kickMember(participantId, nickname) {
+            const res = await Swal.fire({
+                title: `เตะ "${nickname}" ออกจากห้อง?`,
+                text: 'ข้อมูลและคะแนนทั้งหมดของคนนี้จะถูกลบทิ้งทันที',
+                icon: 'warning',
+                background: '#111827',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ยืนยันเตะออก'
+            });
+            if (!res.isConfirmed) return;
+
+            await db.from('live_responses').delete().eq('participant_id', participantId);
+            await db.from('live_participants').delete().eq('id', participantId);
+            await loadParticipants();
+        }
+
+        initController();
+    </script>
+</body>
+</html>
