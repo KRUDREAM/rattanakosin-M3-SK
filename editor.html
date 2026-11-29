@@ -47,7 +47,7 @@
                 <p class="text-[11px] text-slate-400">จัดการคำถามรายข้อ (Markdown + ตาราง + คณิตศาสตร์ $...$)</p>
             </div>
         </div>
-        <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-lg">
+        <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs shadow-lg">
             <i class="fas fa-plus mr-1"></i> เพิ่มคำถามในชุดนี้
         </button>
     </nav>
@@ -98,17 +98,6 @@
         let decksList = [];
         let questionsList = [];
 
-        function showError(title, err) {
-            console.error(title, err);
-            Swal.fire({
-                icon: 'error',
-                title: title,
-                text: err?.message || String(err),
-                background: '#0c101d',
-                color: '#fff'
-            });
-        }
-
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
@@ -133,8 +122,8 @@
         }
 
         async function initEditor() {
-            const { data: { session }, error } = await db.auth.getSession();
-            if (error || !session || !session.user) {
+            const { data: { session } } = await db.auth.getSession();
+            if (!session || !session.user) {
                 window.location.replace('index.html');
                 return;
             }
@@ -143,22 +132,11 @@
         }
 
         async function loadDecks() {
-            const { data, error } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
-            if (error) {
-                showError('โหลดรายการชุดข้อสอบไม่สำเร็จ', error);
-                return;
-            }
+            const { data } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
             decksList = data || [];
 
             if (decksList.length === 0) {
-                const { data: created, error: createErr } = await db.from('live_decks')
-                    .insert([{ title: 'ชุดคำถามชุดที่ 1', created_by: currentUser?.email || 'Admin' }])
-                    .select()
-                    .single();
-                if (createErr) {
-                    showError('สร้างชุดคำถามเริ่มต้นไม่สำเร็จ', createErr);
-                    return;
-                }
+                const { data: created } = await db.from('live_decks').insert([{ title: 'ชุดคำถามชุดที่ 1', created_by: currentUser?.email || 'Admin' }]).select().single();
                 if (created) decksList = [created];
             }
 
@@ -200,14 +178,7 @@
                 confirmButtonText: 'สร้างชุดคำถาม'
             });
             if (title && title.trim()) {
-                const { data: newDeck, error } = await db.from('live_decks')
-                    .insert([{ title: title.trim(), created_by: currentUser?.email || 'Admin' }])
-                    .select()
-                    .single();
-                if (error) {
-                    showError('สร้างชุดคำถามไม่สำเร็จ', error);
-                    return;
-                }
+                const { data: newDeck } = await db.from('live_decks').insert([{ title: title.trim(), created_by: currentUser?.email || 'Admin' }]).select().single();
                 if (newDeck) {
                     currentDeckId = newDeck.id;
                     await loadDecks();
@@ -229,11 +200,7 @@
                 confirmButtonText: 'บันทึกชื่อใหม่'
             });
             if (newTitle && newTitle.trim()) {
-                const { error } = await db.from('live_decks').update({ title: newTitle.trim() }).eq('id', currentDeckId);
-                if (error) {
-                    showError('เปลี่ยนชื่อชุดไม่สำเร็จ', error);
-                    return;
-                }
+                await db.from('live_decks').update({ title: newTitle.trim() }).eq('id', currentDeckId);
                 await loadDecks();
             }
         }
@@ -254,23 +221,14 @@
                 confirmButtonText: 'ยืนยันลบ'
             });
             if (res.isConfirmed) {
-                const { error } = await db.from('live_decks').delete().eq('id', currentDeckId);
-                if (error) {
-                    showError('ลบชุดคำถามไม่สำเร็จ', error);
-                    return;
-                }
+                await db.from('live_decks').delete().eq('id', currentDeckId);
                 currentDeckId = null;
                 await loadDecks();
             }
         }
 
         async function loadQuestions() {
-            if (!currentDeckId) return;
-            const { data, error } = await db.from('live_questions').select('*').eq('deck_id', currentDeckId).order('order_index', { ascending: true });
-            if (error) {
-                showError('โหลดคำถามไม่สำเร็จ', error);
-                return;
-            }
+            const { data } = await db.from('live_questions').select('*').eq('deck_id', currentDeckId).order('order_index', { ascending: true });
             questionsList = data || [];
             document.getElementById('deckQuestionBadge').textContent = `${questionsList.length} ข้อ`;
             renderQuestionsList();
@@ -335,18 +293,17 @@
 
         window.switchEditorQType = function(type) {
             ['secMC', 'secMatching', 'secDropdown', 'secFillBlank'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.add('hidden');
+                document.getElementById(id).classList.add('hidden');
             });
             if (type === 'multiple_choice' || type === 'poll') {
-                document.getElementById('secMC')?.classList.remove('hidden');
-                document.getElementById('mcCorrectNote')?.classList.toggle('hidden', type === 'poll');
+                document.getElementById('secMC').classList.remove('hidden');
+                document.getElementById('mcCorrectNote').classList.toggle('hidden', type === 'poll');
             } else if (type === 'matching') {
-                document.getElementById('secMatching')?.classList.remove('hidden');
+                document.getElementById('secMatching').classList.remove('hidden');
             } else if (type === 'dropdown') {
-                document.getElementById('secDropdown')?.classList.remove('hidden');
+                document.getElementById('secDropdown').classList.remove('hidden');
             } else if (type === 'fill_blank') {
-                document.getElementById('secFillBlank')?.classList.remove('hidden');
+                document.getElementById('secFillBlank').classList.remove('hidden');
             }
             updateLiveMdPreview();
         };
@@ -369,7 +326,6 @@
 
         window.addMcOptionRow = function(val = '', checked = false) {
             const box = document.getElementById('mcOptionsBox');
-            if (!box) return;
             const idx = box.children.length;
             const div = document.createElement('div');
             div.className = 'flex items-center gap-2 mc-opt-row';
@@ -383,7 +339,6 @@
 
         window.addMatchPairRow = function(left = '', right = '') {
             const box = document.getElementById('matchPairsBox');
-            if (!box) return;
             const div = document.createElement('div');
             div.className = 'grid grid-cols-11 gap-2 items-center match-pair-row';
             div.innerHTML = `
@@ -396,11 +351,6 @@
         };
 
         async function openQuestionEditorModal(editId = null) {
-            if (!currentDeckId) {
-                await loadDecks();
-                if (!currentDeckId) return;
-            }
-
             const existing = editId ? questionsList.find(q => q.id === editId) : null;
             const qType = existing?.question_type || 'multiple_choice';
             const cfg = existing?.config || {};
@@ -577,20 +527,11 @@
             });
 
             if (formRes) {
-                Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
-                let result;
                 if (existing) {
-                    result = await db.from('live_questions').update(formRes).eq('id', existing.id);
+                    await db.from('live_questions').update(formRes).eq('id', existing.id);
                 } else {
-                    result = await db.from('live_questions').insert([formRes]);
+                    await db.from('live_questions').insert([formRes]);
                 }
-
-                if (result.error) {
-                    showError('บันทึกคำถามไม่สำเร็จ', result.error);
-                    return;
-                }
-
-                Swal.fire({ icon: 'success', title: 'บันทึกเรียบร้อย!', timer: 1000, showConfirmButton: false, background: '#0c101d', color: '#fff' });
                 await loadQuestions();
             }
         }
@@ -606,11 +547,7 @@
                 confirmButtonText: 'ลบเลย'
             });
             if (res.isConfirmed) {
-                const { error } = await db.from('live_questions').delete().eq('id', id);
-                if (error) {
-                    showError('ลบคำถามไม่สำเร็จ', error);
-                    return;
-                }
+                await db.from('live_questions').delete().eq('id', id);
                 await loadQuestions();
             }
         }
