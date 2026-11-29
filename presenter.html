@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PULSE PRESENTER // Live Stage</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>PULSE BROADCAST // E-Sports Live Stage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@600;800&family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -17,162 +16,169 @@
     <style>
         body {
             font-family: 'Prompt', sans-serif;
-            background-color: #090d16;
+            background-color: #05070e;
             color: #f8fafc;
             background-image: 
-                radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.14) 0px, transparent 50%),
-                radial-gradient(at 85% 85%, rgba(168, 85, 247, 0.14) 0px, transparent 50%);
+                radial-gradient(circle at 15% 20%, rgba(14, 165, 233, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.18) 0%, transparent 50%);
             background-attachment: fixed;
+            overflow: hidden;
         }
-        .font-display { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; }
-        .glass-panel {
-            background: rgba(17, 24, 39, 0.82);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(20px);
+        .font-cyber { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; }
+        .esports-card {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(9, 13, 22, 0.92));
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(24px);
         }
+        .neon-text-cyan { text-shadow: 0 0 25px rgba(56, 189, 248, 0.65); }
+        .neon-text-gold { text-shadow: 0 0 30px rgba(250, 204, 21, 0.7); }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
         .prose table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
-        .prose th, .prose td { border: 1px solid rgba(148, 163, 184, 0.25); padding: 0.5rem 0.75rem; }
-        .prose img { max-height: 280px; border-radius: 1rem; margin: 0.5rem auto; }
+        .prose th, .prose td { border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.6rem 1rem; }
+        .prose th { background: rgba(56, 189, 248, 0.18); }
+        .prose img { max-height: 300px; border-radius: 1.25rem; margin: 0.75rem auto; box-shadow: 0 15px 35px rgba(0,0,0,0.6); }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24">
+<body class="h-screen w-screen flex flex-col justify-between p-6 select-none">
 
-    <!-- Top Presenter Header -->
-    <header class="px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl sticky top-0 z-30">
-        <div class="flex items-center gap-2.5">
-            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition-all">
-                <i class="fas fa-th-large mr-1.5 text-sky-400"></i> Admin Hub
-            </a>
-            <a id="editStudioBtn" href="studio.html" class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500 text-indigo-300 hover:text-white text-xs font-bold transition-all">
-                <i class="fas fa-edit mr-1.5"></i> แก้ไขโจทย์ชุดนี้
-            </a>
-            <div class="ml-1 flex items-center gap-2">
-                <h1 id="sessionTitleHdr" class="font-bold text-base text-white">PULSE PRESENTER</h1>
-                <span id="roomCodeBadge" class="px-3 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-display font-extrabold text-xs tracking-widest">------</span>
+    <!-- Minimal Broadcast Top Bar (No Buttons) -->
+    <header class="flex justify-between items-center px-6 py-3 esports-card rounded-2xl">
+        <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 via-blue-500 to-purple-600 flex items-center justify-center text-white font-black shadow-lg shadow-sky-500/30">
+                <i class="fas fa-bolt text-lg"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-rose-500 text-white font-cyber text-[10px] font-black tracking-widest animate-pulse">LIVE</span>
+                    <h1 id="broadcastTitle" class="font-bold text-lg text-white tracking-tight">PULSE ARENA</h1>
+                </div>
             </div>
         </div>
 
-        <div class="flex items-center gap-3">
-            <select id="deckSelectorDropdown" onchange="switchActiveDeck(this.value)" class="px-3.5 py-2 bg-slate-900 border border-white/15 rounded-xl text-xs font-bold text-white outline-none">
-                <option value="">กำลังโหลดชุดข้อสอบ...</option>
-            </select>
-            <button onclick="resetRoomScores()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-bold transition-all" title="ล้างคะแนนเพื่อเริ่มรอบใหม่">
-                <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนน
-            </button>
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2.5">
+                <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Players</span>
+                <span id="topPlayerCount" class="font-cyber text-2xl font-black text-emerald-400">0</span>
+            </div>
+            <div class="h-7 w-px bg-white/15"></div>
+            <div class="flex items-center gap-2.5">
+                <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Room</span>
+                <span id="topRoomCode" class="font-cyber text-2xl font-black text-amber-300 tracking-widest">------</span>
+            </div>
         </div>
     </header>
 
-    <!-- Main Layout -->
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 max-w-[1600px] w-full mx-auto">
+    <!-- Main Fullscreen Stage -->
+    <main class="flex-1 flex flex-col justify-center my-5 overflow-hidden">
 
-        <!-- Left Sidebar: Question Queue -->
-        <aside class="lg:col-span-3 glass-panel rounded-3xl p-4 flex flex-col justify-between max-h-[calc(100vh-160px)]">
-            <div class="space-y-2.5 overflow-y-auto pr-1">
-                <div class="flex justify-between items-center px-1">
-                    <span class="text-xs font-bold text-slate-300">รายการคำถาม</span>
-                    <span id="totalQuestionsCount" class="text-xs text-sky-400 font-bold">0 ข้อ</span>
-                </div>
-                <div id="questionDeckList" class="space-y-2"></div>
-            </div>
-            <div class="pt-3 border-t border-white/10 flex justify-between items-center px-1">
-                <span class="text-xs text-slate-400"><i class="fas fa-users text-sky-400 mr-1"></i> ผู้เข้าร่วมออนไลน์</span>
-                <span id="participantCountBadge" class="font-display font-extrabold text-xl text-emerald-400">0</span>
-            </div>
-        </aside>
+        <!-- STAGE 1: LOBBY / E-SPORTS ENTRY -->
+        <section id="stageLobby" class="h-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: QR & Join Code -->
+            <div class="lg:col-span-5 esports-card rounded-3xl p-8 flex flex-col items-center justify-center text-center space-y-5 h-full">
+                <span id="lobbyLockStatus" class="px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wide">
+                    <i class="fas fa-door-open mr-1.5"></i> OPEN FOR PLAYERS
+                </span>
 
-        <!-- Center/Right Main Stage -->
-        <main class="lg:col-span-9 flex flex-col">
-
-            <!-- STAGE 1: LOBBY / QR CODE -->
-            <div id="stageLobby" class="glass-panel rounded-3xl p-8 flex-1 flex flex-col items-center justify-center text-center space-y-6">
-                <div class="space-y-1">
-                    <span class="px-3.5 py-1 rounded-full bg-sky-500/15 text-sky-300 text-xs font-bold">สแกน QR Code หรือกรอกรหัสห้อง</span>
-                    <h2 id="lobbyMainTitle" class="text-2xl font-extrabold text-white pt-1">เข้าร่วมกิจกรรมตอบคำถาม</h2>
-                </div>
-
-                <div class="p-4 bg-white rounded-3xl shadow-2xl">
-                    <div id="qrcodeContainer"></div>
+                <div class="p-4 bg-white rounded-3xl shadow-[0_0_50px_rgba(56,189,248,0.35)]">
+                    <div id="qrcodeMain"></div>
                 </div>
 
                 <div class="space-y-1">
-                    <div class="text-xs text-slate-400">เข้าเว็บ <span id="joinUrlText" class="text-sky-400 font-semibold"></span></div>
-                    <div id="lobbyRoomCodeBig" class="font-display text-6xl font-extrabold text-amber-300 tracking-[0.2em]">------</div>
-                </div>
-
-                <div class="w-full max-w-2xl pt-4 border-t border-white/10">
-                    <div class="text-xs font-bold text-slate-300 mb-3">ผู้เข้าร่วมที่พร้อมแล้ว (<span id="lobbyJoinedCount">0</span> คน)</div>
-                    <div id="lobbyParticipantsGrid" class="flex flex-wrap justify-center gap-2 max-h-36 overflow-y-auto"></div>
+                    <div class="text-xs text-slate-400 font-medium">สแกน QR หรือเข้าเว็บ <span id="joinUrlDisplay" class="text-sky-400 font-bold"></span></div>
+                    <div id="lobbyCodeHero" class="font-cyber text-6xl font-black text-amber-300 tracking-[0.2em] neon-text-gold pt-1">------</div>
                 </div>
             </div>
 
-            <!-- STAGE 2: ACTIVE QUESTION -->
-            <div id="stageQuestion" class="hidden glass-panel rounded-3xl p-7 flex-1 flex flex-col justify-between space-y-5">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-white/10 flex flex-col justify-between">
-                        <div class="flex justify-between items-center text-xs text-amber-300 font-bold">
-                            <span><i class="fas fa-clock mr-1"></i> เวลาที่เหลือ</span>
-                            <button onclick="editLiveTimeLimit()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-[10px] text-white">แก้เวลา</button>
-                        </div>
-                        <div class="flex items-baseline justify-between my-1">
-                            <span id="presenterTimerBig" class="font-display text-4xl font-extrabold text-amber-300">30s</span>
-                            <button onclick="addExtraTime(15)" class="px-2.5 py-1 bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 rounded-lg text-xs font-bold transition-all">+15s</button>
-                        </div>
+            <!-- Right: Live Roster Grid -->
+            <div class="lg:col-span-7 esports-card rounded-3xl p-8 flex flex-col h-full overflow-hidden">
+                <div class="flex justify-between items-center border-b border-white/10 pb-4 mb-5">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-users text-2xl text-sky-400"></i>
+                        <h2 class="text-2xl font-extrabold text-white">ผู้เข้าแข่งขันในสนาม</h2>
                     </div>
+                    <span class="px-4 py-1.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 font-cyber text-lg font-black text-sky-300">
+                        <span id="lobbyCountHero">0</span> READY
+                    </span>
+                </div>
+                <div id="lobbyRosterGrid" class="flex-1 flex flex-wrap content-start gap-3 overflow-y-auto pr-2"></div>
+            </div>
+        </section>
 
-                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-white/10 flex flex-col justify-between md:col-span-2">
-                        <div class="flex justify-between items-center text-xs font-bold">
-                            <span class="text-sky-300"><i class="fas fa-check-circle mr-1"></i> ส่งคำตอบแล้ว</span>
-                            <span class="font-display text-xl text-white"><span id="answeredCountBig" class="text-emerald-400">0</span> / <span id="totalStudentsBig">0</span> คน</span>
-                        </div>
-                        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden mt-2">
-                            <div id="answeredProgressBar" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
-                        </div>
+        <!-- STAGE 2: ACTIVE QUESTION -->
+        <section id="stageQuestion" class="hidden h-full flex flex-col justify-between esports-card rounded-3xl p-8 space-y-6">
+            <!-- Top HUD: Question Index, Timer, Answer Progress -->
+            <div class="grid grid-cols-12 gap-5 items-center">
+                <div class="col-span-4 flex items-center gap-3">
+                    <span id="hudQuestionNum" class="px-4 py-2 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 font-cyber text-xl font-black text-indigo-300">Q1</span>
+                    <span id="hudQuestionType" class="text-sm font-bold text-slate-300">MULTIPLE CHOICE</span>
+                </div>
+
+                <div class="col-span-4 flex flex-col items-center">
+                    <div id="hudTimerBig" class="font-cyber text-6xl font-black text-amber-300 neon-text-gold">30</div>
+                    <div class="w-48 h-2 bg-slate-800 rounded-full overflow-hidden mt-2">
+                        <div id="hudTimerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-300" style="width: 100%"></div>
                     </div>
                 </div>
 
-                <div class="flex-1 p-6 rounded-2xl bg-slate-950/60 border border-white/10 overflow-y-auto space-y-4">
-                    <span id="stageQBadge" class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 text-xs font-bold">คำถาม</span>
-                    <div id="stageQText" class="prose prose-invert max-w-none text-xl text-white leading-relaxed"></div>
-                    <div id="stageQPreviewOptions" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2"></div>
+                <div class="col-span-4 text-right space-y-1.5">
+                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Answers Locked In</div>
+                    <div class="font-cyber text-3xl font-black text-white">
+                        <span id="hudAnsweredCount" class="text-emerald-400">0</span> <span class="text-slate-500 text-xl">/ <span id="hudTotalPlayers">0</span></span>
+                    </div>
                 </div>
             </div>
 
-            <!-- STAGE 3: REVEAL & STATS -->
-            <div id="stageReveal" class="hidden glass-panel rounded-3xl p-7 flex-1 flex flex-col space-y-5">
-                <div class="border-b border-white/10 pb-3">
-                    <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold">เฉลยคำตอบ</span>
-                    <h2 class="text-2xl font-extrabold text-white mt-1">สรุปผลคำตอบข้อนี้</h2>
+            <!-- Question Body -->
+            <div class="flex-1 flex flex-col justify-center bg-slate-950/60 border border-white/10 rounded-3xl p-8 overflow-y-auto space-y-6">
+                <div id="hudQuestionText" class="prose prose-invert max-w-none text-3xl font-bold text-white leading-snug text-center"></div>
+                <div id="hudOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2"></div>
+            </div>
+        </section>
+
+        <!-- STAGE 3: REVEAL & ANALYTICS -->
+        <section id="stageReveal" class="hidden h-full esports-card rounded-3xl p-8 flex flex-col justify-between space-y-5">
+            <div class="flex justify-between items-center border-b border-white/10 pb-4">
+                <div>
+                    <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-cyber text-xs font-black tracking-wider">ROUND RESULT</span>
+                    <h2 id="revealQuestionTitle" class="text-2xl font-extrabold text-white mt-1.5 line-clamp-1">เฉลยคำตอบ</h2>
                 </div>
-                <div id="revealStageBody" class="flex-1 space-y-3 overflow-y-auto"></div>
+                <div id="revealAccuracyBadge" class="px-4 py-2 rounded-2xl bg-sky-500/20 border border-sky-400/30 font-cyber text-lg font-black text-sky-300"></div>
             </div>
 
-            <!-- STAGE 4: LEADERBOARD PODIUM -->
-            <div id="stageLeaderboard" class="hidden glass-panel rounded-3xl p-7 flex-1 flex flex-col space-y-4">
-                <div class="border-b border-white/10 pb-3">
-                    <span class="px-3 py-1 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-bold">LEADERBOARD</span>
-                    <h2 class="text-2xl font-extrabold text-white mt-1">🏆 อันดับคะแนนล่าสุด</h2>
-                </div>
-                <div id="leaderboardList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+            <div id="revealBarsContainer" class="flex-1 flex flex-col justify-center space-y-3.5 overflow-y-auto"></div>
+        </section>
+
+        <!-- STAGE 4: E-SPORTS LEADERBOARD & PODIUM -->
+        <section id="stageLeaderboard" class="hidden h-full esports-card rounded-3xl p-8 flex flex-col justify-between space-y-6">
+            <div class="text-center">
+                <span class="px-4 py-1 rounded-full bg-amber-400/20 text-amber-300 font-cyber text-xs font-black tracking-widest">STANDINGS</span>
+                <h2 id="leaderboardHeading" class="font-cyber text-3xl font-black text-white mt-1 neon-text-cyan">TOP PLAYERS</h2>
             </div>
 
-        </main>
-    </div>
+            <!-- Top 3 Podium -->
+            <div id="podiumContainer" class="grid grid-cols-3 gap-4 items-end max-w-3xl mx-auto w-full pt-4"></div>
 
-    <!-- Floating Action Dock -->
-    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-2xl">
-        <div class="glass-panel rounded-2xl p-2 flex items-center justify-between gap-2 shadow-2xl border-white/20">
-            <button onclick="setSessionStatus('LOBBY')" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5">
-                <i class="fas fa-qrcode text-sky-400"></i> <span class="hidden sm:inline">หน้า QR</span>
-            </button>
+            <!-- Ranks 4+ -->
+            <div id="runnerUpList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-4xl mx-auto w-full overflow-y-auto max-h-44"></div>
+        </section>
 
-            <button id="dockPrimaryBtn" onclick="triggerNextSmartStep()" class="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-                <i class="fas fa-play"></i> <span id="dockPrimaryLabel">เริ่มปล่อยคำถามข้อที่ 1</span>
-            </button>
+    </main>
 
-            <button onclick="setSessionStatus('LEADERBOARD')" class="px-3.5 py-2.5 rounded-xl bg-amber-400/20 hover:bg-amber-400 text-amber-300 hover:text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5">
-                <i class="fas fa-trophy"></i> <span class="hidden sm:inline">อันดับ</span>
-            </button>
+    <!-- Floating Mini QR Overlay (Toggled by Host Controller) -->
+    <div id="floatingMiniQr" class="hidden fixed bottom-6 right-6 z-50 esports-card p-3.5 rounded-2xl flex items-center gap-3.5 shadow-2xl border-sky-400/50 animate-pop">
+        <div class="p-2 bg-white rounded-xl">
+            <div id="qrcodeMini"></div>
+        </div>
+        <div class="pr-2">
+            <div class="text-[10px] text-sky-300 font-bold uppercase">Join Late</div>
+            <div id="miniQrRoomCode" class="font-cyber text-2xl font-black text-amber-300 tracking-wider">------</div>
+            <div class="text-[10px] text-slate-400">สแกนเพื่อเข้าห้อง</div>
         </div>
     </div>
 
@@ -184,8 +190,6 @@
         const urlParams = new URLSearchParams(window.location.search);
         let sessionId = urlParams.get('session_id');
         let sessionData = null;
-        let decksList = [];
-        let activeDeckId = urlParams.get('deck_id');
         let questionsList = [];
         let participantsList = [];
         let timerInterval = null;
@@ -213,13 +217,8 @@
             return html.replace(/@@MATH(\d+)@@/g, (_, i) => mathTokens[Number(i)] || '');
         }
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
-                triggerNextSmartStep();
-            }
-        });
-
-        async function initPresenter() {
+        async function initBroadcastStage() {
+            // 1. Require Admin Login
             const { data: { session } } = await db.auth.getSession();
             if (!session || !session.user) {
                 window.location.replace('index.html');
@@ -230,375 +229,290 @@
                 const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
                 if (latest && latest.length > 0) {
                     sessionId = latest[0].id;
+                    window.history.replaceState({}, '', `?session_id=${sessionId}`);
                 } else {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let code = '';
-                    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-                    const { data: created } = await db.from('live_sessions').insert([{ title: 'Live Quiz Session', room_code: code, status: 'LOBBY' }]).select().single();
-                    sessionId = created.id;
+                    window.location.replace('admin.html');
+                    return;
                 }
-                window.history.replaceState({}, '', `?session_id=${sessionId}`);
             }
 
             const { data: sess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
+            if (!sess) {
+                window.location.replace('admin.html');
+                return;
+            }
             sessionData = sess;
 
-            document.getElementById('sessionTitleHdr').textContent = sess.title;
-            document.getElementById('lobbyMainTitle').textContent = sess.title;
-            document.getElementById('roomCodeBadge').textContent = sess.room_code;
-            document.getElementById('lobbyRoomCodeBig').textContent = sess.room_code;
-
-            const studentUrl = `${window.location.origin}${window.location.pathname.replace('presenter.html', 'index.html')}?room=${sess.room_code}`;
-            document.getElementById('joinUrlText').textContent = studentUrl.split('?')[0];
-            document.getElementById('qrcodeContainer').innerHTML = '';
-            new QRCode(document.getElementById('qrcodeContainer'), { text: studentUrl, width: 220, height: 220, colorDark: '#090d16', colorLight: '#ffffff' });
-
-            await loadDecksAndQuestions();
+            applySessionMetadata();
+            await loadQuestionsForDeck(sess.active_deck_id);
             await loadParticipants();
-            subscribeRealtime();
-            renderCurrentStage();
+            subscribeBroadcastRealtime();
+            renderStageView();
         }
 
-        async function loadDecksAndQuestions() {
-            const { data: decks } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
-            decksList = decks || [];
-            if (!activeDeckId || !decksList.some(d => d.id === activeDeckId)) {
-                activeDeckId = sessionData.active_deck_id || decksList[0]?.id;
-            }
-            const dropdown = document.getElementById('deckSelectorDropdown');
-            dropdown.innerHTML = decksList.map(d => `<option value="${d.id}" ${d.id === activeDeckId ? 'selected' : ''}>📂 ${escapeHtml(d.title)}</option>`).join('');
-            document.getElementById('editStudioBtn').href = `studio.html?deck_id=${activeDeckId}`;
+        function applySessionMetadata() {
+            document.getElementById('broadcastTitle').textContent = sessionData.title;
+            document.getElementById('topRoomCode').textContent = sessionData.room_code;
+            document.getElementById('lobbyCodeHero').textContent = sessionData.room_code;
+            document.getElementById('miniQrRoomCode').textContent = sessionData.room_code;
 
-            if (activeDeckId) {
-                const { data: qs } = await db.from('live_questions').select('*').eq('deck_id', activeDeckId).order('order_index', { ascending: true });
-                questionsList = qs || [];
-                document.getElementById('totalQuestionsCount').textContent = `${questionsList.length} ข้อ`;
-                renderQuestionDeck();
-                updateFloatingDock();
-            }
-        }
-
-        async function switchActiveDeck(newDeckId) {
-            activeDeckId = newDeckId;
-            const selectedDeck = decksList.find(d => d.id === newDeckId);
-            const { data: updated } = await db.from('live_sessions').update({
-                active_deck_id: activeDeckId,
-                title: selectedDeck?.title || sessionData.title
-            }).eq('id', sessionId).select().single();
-
-            if (updated) {
-                sessionData = updated;
-                document.getElementById('sessionTitleHdr').textContent = sessionData.title;
-                document.getElementById('lobbyMainTitle').textContent = sessionData.title;
-            }
-            await loadDecksAndQuestions();
-        }
-
-        function renderQuestionDeck() {
-            const container = document.getElementById('questionDeckList');
-            if (questionsList.length === 0) {
-                container.innerHTML = `<div class="p-4 rounded-2xl border border-dashed border-white/15 text-center text-xs text-slate-400">ชุดข้อสอบนี้ยังไม่มีโจทย์</div>`;
-                return;
-            }
-            container.innerHTML = questionsList.map((q, idx) => {
-                const isActive = sessionData.current_question_id === q.id && sessionData.status === 'QUESTION';
-                const plain = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, '[...]').replace(/[#*`$]/g, '').slice(0, 45);
-                return `
-                    <div onclick="launchQuestion('${q.id}')" class="p-3 rounded-2xl border cursor-pointer transition-all ${isActive ? 'bg-sky-500/20 border-sky-400' : 'bg-slate-950/60 border-white/10 hover:border-white/25'}">
-                        <div class="flex justify-between items-center text-[11px] mb-1">
-                            <span class="font-bold text-sky-300">ข้อ ${idx + 1}</span>
-                            <span class="text-amber-300 font-mono">${q.time_limit > 0 ? `${q.time_limit}s` : 'Manual'}</span>
-                        </div>
-                        <div class="text-xs text-slate-200 truncate">${escapeHtml(plain)}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function updateFloatingDock() {
-            const btn = document.getElementById('dockPrimaryBtn');
-            const label = document.getElementById('dockPrimaryLabel');
-            if (!sessionData || questionsList.length === 0) {
-                label.textContent = 'กรุณาเพิ่มโจทย์ใน Studio ก่อน';
-                return;
-            }
-
-            const currentIdx = questionsList.findIndex(q => q.id === sessionData.current_question_id);
-
-            if (sessionData.status === 'LOBBY') {
-                label.textContent = 'เริ่มปล่อยคำถามข้อที่ 1';
-                btn.className = 'flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2';
-            } else if (sessionData.status === 'QUESTION') {
-                label.textContent = 'หยุดเวลา & แสดงเฉลย';
-                btn.className = 'flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2';
-            } else if (sessionData.status === 'REVEAL') {
-                label.textContent = 'ดูอันดับคะแนน (Ranking)';
-                btn.className = 'flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2';
-            } else if (sessionData.status === 'LEADERBOARD') {
-                if (currentIdx + 1 < questionsList.length) {
-                    label.textContent = `ปล่อยคำถามข้อถัดไป (ข้อที่ ${currentIdx + 2})`;
-                    btn.className = 'flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2';
-                } else {
-                    label.textContent = 'จบกิจกรรม & สรุปผู้ชนะ';
-                    btn.className = 'flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2';
-                }
+            const lockEl = document.getElementById('lobbyLockStatus');
+            if (sessionData.is_locked) {
+                lockEl.className = 'px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold tracking-wide';
+                lockEl.innerHTML = '<i class="fas fa-lock mr-1.5"></i> ROOM LOCKED';
             } else {
-                label.textContent = 'กลับหน้า QR เริ่มรอบใหม่';
+                lockEl.className = 'px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wide';
+                lockEl.innerHTML = '<i class="fas fa-door-open mr-1.5"></i> OPEN FOR PLAYERS';
+            }
+
+            document.getElementById('floatingMiniQr').classList.toggle('hidden', !sessionData.show_mini_qr || sessionData.status === 'LOBBY');
+
+            const studentUrl = `${window.location.origin}${window.location.pathname.replace('presenter.html', 'index.html')}?room=${sessionData.room_code}`;
+            document.getElementById('joinUrlDisplay').textContent = studentUrl.split('?')[0];
+
+            const qrMain = document.getElementById('qrcodeMain');
+            if (qrMain.innerHTML === '') {
+                new QRCode(qrMain, { text: studentUrl, width: 230, height: 230, colorDark: '#05070e', colorLight: '#ffffff' });
+            }
+            const qrMini = document.getElementById('qrcodeMini');
+            if (qrMini.innerHTML === '') {
+                new QRCode(qrMini, { text: studentUrl, width: 84, height: 84, colorDark: '#05070e', colorLight: '#ffffff' });
             }
         }
 
-        async function triggerNextSmartStep() {
-            if (!sessionData || questionsList.length === 0) return;
-            const currentIdx = questionsList.findIndex(q => q.id === sessionData.current_question_id);
-
-            if (sessionData.status === 'LOBBY') {
-                await launchQuestion(questionsList[0].id);
-            } else if (sessionData.status === 'QUESTION') {
-                await setSessionStatus('REVEAL');
-            } else if (sessionData.status === 'REVEAL') {
-                await setSessionStatus('LEADERBOARD');
-            } else if (sessionData.status === 'LEADERBOARD') {
-                if (currentIdx + 1 < questionsList.length) {
-                    await launchQuestion(questionsList[currentIdx + 1].id);
-                } else {
-                    await setSessionStatus('FINISHED');
-                    if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-                }
-            } else {
-                await setSessionStatus('LOBBY');
-            }
-        }
-
-        async function launchQuestion(questionId) {
-            const q = questionsList.find(item => item.id === questionId);
-            if (!q) return;
-            const { data: updated } = await db.from('live_sessions').update({
-                status: 'QUESTION',
-                current_question_id: q.id,
-                question_started_at: new Date().toISOString(),
-                time_limit: Number(q.time_limit ?? 30)
-            }).eq('id', sessionId).select().single();
-
-            if (updated) {
-                sessionData = updated;
-                renderQuestionDeck();
-                renderCurrentStage();
-            }
-        }
-
-        async function setSessionStatus(newStatus) {
-            const { data: updated } = await db.from('live_sessions').update({ status: newStatus }).eq('id', sessionId).select().single();
-            if (updated) {
-                sessionData = updated;
-                renderQuestionDeck();
-                renderCurrentStage();
-            }
-        }
-
-        async function resetRoomScores() {
-            const res = await Swal.fire({
-                title: 'รีเซ็ตคะแนนในห้องนี้?',
-                text: 'คะแนนทุกคนจะกลับเป็น 0 เพื่อเริ่มเล่นรอบใหม่',
-                icon: 'warning',
-                background: '#111827',
-                color: '#fff',
-                showCancelButton: true,
-                confirmButtonText: 'รีเซ็ตเลย'
-            });
-            if (!res.isConfirmed) return;
-            await db.from('live_responses').delete().eq('session_id', sessionId);
-            await db.from('live_participants').update({ score: 0 }).eq('session_id', sessionId);
-            await setSessionStatus('LOBBY');
-            await loadParticipants();
+        async function loadQuestionsForDeck(deckId) {
+            if (!deckId) { questionsList = []; return; }
+            const { data } = await db.from('live_questions').select('*').eq('deck_id', deckId).order('order_index', { ascending: true });
+            questionsList = data || [];
         }
 
         async function loadParticipants() {
             const { data } = await db.from('live_participants').select('*').eq('session_id', sessionId).order('score', { ascending: false });
             participantsList = data || [];
-            document.getElementById('participantCountBadge').textContent = participantsList.length;
-            document.getElementById('lobbyJoinedCount').textContent = participantsList.length;
-            document.getElementById('totalStudentsBig').textContent = participantsList.length;
-            document.getElementById('lobbyParticipantsGrid').innerHTML = participantsList.map(p => `
-                <span class="px-3.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-bold">${escapeHtml(p.nickname)}</span>
+
+            document.getElementById('topPlayerCount').textContent = participantsList.length;
+            document.getElementById('lobbyCountHero').textContent = participantsList.length;
+            document.getElementById('hudTotalPlayers').textContent = participantsList.length;
+
+            document.getElementById('lobbyRosterGrid').innerHTML = participantsList.map(p => `
+                <div class="animate-pop px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/40 text-white font-bold text-base shadow-lg flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>${escapeHtml(p.nickname)}</span>
+                </div>
             `).join('');
+
             if (sessionData && (sessionData.status === 'LEADERBOARD' || sessionData.status === 'FINISHED')) {
-                renderLeaderboard();
+                renderPodiumAndStandings();
             }
         }
 
-        function subscribeRealtime() {
-            db.channel(`presenter_${sessionId}`)
+        function subscribeBroadcastRealtime() {
+            db.channel(`broadcast_${sessionId}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionId}` }, async (payload) => {
+                    const prevDeck = sessionData.active_deck_id;
+                    sessionData = payload.new;
+                    applySessionMetadata();
+                    if (sessionData.active_deck_id !== prevDeck) {
+                        await loadQuestionsForDeck(sessionData.active_deck_id);
+                    }
+                    await renderStageView();
+                })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'live_participants', filter: `session_id=eq.${sessionId}` }, () => loadParticipants())
-                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_responses', filter: `session_id=eq.${sessionId}` }, () => updateResponseCounter())
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'live_responses', filter: `session_id=eq.${sessionId}` }, () => updateHudResponseCount())
                 .subscribe();
         }
 
-        async function editLiveTimeLimit() {
-            const { value: sec } = await Swal.fire({
-                title: 'ตั้งเวลาใหม่ (วินาที)',
-                input: 'number',
-                inputValue: sessionData.time_limit || 30,
-                background: '#111827',
-                color: '#fff',
-                showCancelButton: true
-            });
-            if (sec !== undefined && sec !== null && sec !== '') {
-                const { data: updated } = await db.from('live_sessions').update({
-                    time_limit: Math.max(0, parseInt(sec, 10) || 0),
-                    question_started_at: new Date().toISOString()
-                }).eq('id', sessionId).select().single();
-                if (updated) { sessionData = updated; startPresenterTimer(); }
-            }
-        }
-
-        async function addExtraTime(extra) {
-            const limit = Number(sessionData.time_limit || 0);
-            if (limit <= 0) return;
-            const { data: updated } = await db.from('live_sessions').update({ time_limit: limit + extra }).eq('id', sessionId).select().single();
-            if (updated) { sessionData = updated; startPresenterTimer(); }
-        }
-
-        async function renderCurrentStage() {
+        async function renderStageView() {
             clearInterval(timerInterval);
-            updateFloatingDock();
+            applySessionMetadata();
             ['stageLobby', 'stageQuestion', 'stageReveal', 'stageLeaderboard'].forEach(id => document.getElementById(id).classList.add('hidden'));
 
             if (sessionData.status === 'LOBBY') {
                 document.getElementById('stageLobby').classList.remove('hidden');
                 return;
             }
+
             if (sessionData.status === 'QUESTION') {
                 document.getElementById('stageQuestion').classList.remove('hidden');
-                const q = questionsList.find(item => item.id === sessionData.current_question_id);
+                const qIdx = questionsList.findIndex(item => item.id === sessionData.current_question_id);
+                const q = questionsList[qIdx];
                 if (q) {
+                    document.getElementById('hudQuestionNum').textContent = `Q${qIdx + 1} / ${questionsList.length}`;
+                    const typeLabels = { multiple_choice: 'MULTIPLE CHOICE', matching: 'MATCHING', dropdown: 'FILL DROPDOWN', fill_blank: 'SHORT ANSWER', poll: 'LIVE POLL' };
+                    document.getElementById('hudQuestionType').textContent = typeLabels[q.question_type] || q.question_type;
+
                     const cleanText = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, ' [ ______ ] ');
-                    document.getElementById('stageQText').innerHTML = renderMarkdown(cleanText);
+                    document.getElementById('hudQuestionText').innerHTML = renderMarkdown(cleanText);
+
                     const cfg = q.config || {};
-                    const optArea = document.getElementById('stageQPreviewOptions');
+                    const optGrid = document.getElementById('hudOptionsGrid');
                     if (q.question_type === 'multiple_choice' || q.question_type === 'poll') {
-                        const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
-                        optArea.innerHTML = (cfg.options || []).map((o, i) => `
-                            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-300 font-display font-bold flex items-center justify-center">${labels[i] || i + 1}</span>
-                                <div class="prose prose-invert max-w-none text-sm">${renderMarkdown(o)}</div>
+                        const colors = [
+                            'from-rose-500/20 to-rose-600/10 border-rose-500/50 text-rose-300',
+                            'from-sky-500/20 to-sky-600/10 border-sky-500/50 text-sky-300',
+                            'from-amber-500/20 to-amber-600/10 border-amber-500/50 text-amber-300',
+                            'from-emerald-500/20 to-emerald-600/10 border-emerald-500/50 text-emerald-300',
+                            'from-purple-500/20 to-purple-600/10 border-purple-500/50 text-purple-300',
+                            'from-pink-500/20 to-pink-600/10 border-pink-500/50 text-pink-300'
+                        ];
+                        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+                        optGrid.innerHTML = (cfg.options || []).map((o, i) => `
+                            <div class="p-5 rounded-2xl bg-gradient-to-r ${colors[i % colors.length]} border flex items-center gap-4">
+                                <span class="w-11 h-11 rounded-xl bg-slate-950/80 font-cyber text-xl font-black flex items-center justify-center shrink-0">${letters[i] || i + 1}</span>
+                                <div class="prose prose-invert max-w-none text-lg font-bold text-white">${renderMarkdown(o)}</div>
                             </div>
                         `).join('');
                     } else {
-                        optArea.innerHTML = '';
+                        optGrid.innerHTML = '';
                     }
                 }
-                startPresenterTimer();
-                await updateResponseCounter();
+                startBroadcastTimer();
+                await updateHudResponseCount();
                 return;
             }
+
             if (sessionData.status === 'REVEAL') {
                 document.getElementById('stageReveal').classList.remove('hidden');
-                await renderRevealStage();
+                await renderRevealAnalytics();
                 return;
             }
+
             if (sessionData.status === 'LEADERBOARD' || sessionData.status === 'FINISHED') {
                 document.getElementById('stageLeaderboard').classList.remove('hidden');
+                document.getElementById('leaderboardHeading').textContent = sessionData.status === 'FINISHED' ? 'FINAL CHAMPIONS' : 'CURRENT STANDINGS';
                 await loadParticipants();
-                renderLeaderboard();
+                if (sessionData.status === 'FINISHED' && typeof confetti === 'function') {
+                    confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
+                }
             }
         }
 
-        function startPresenterTimer() {
+        function startBroadcastTimer() {
             clearInterval(timerInterval);
-            const timerEl = document.getElementById('presenterTimerBig');
+            const timerEl = document.getElementById('hudTimerBig');
+            const barEl = document.getElementById('hudTimerBar');
             const limit = Number(sessionData.time_limit || 0);
-            if (limit <= 0) { timerEl.textContent = 'ไม่จำกัด'; return; }
+            if (limit <= 0) {
+                timerEl.textContent = '∞';
+                barEl.style.width = '100%';
+                return;
+            }
             const endMs = new Date(sessionData.question_started_at).getTime() + limit * 1000;
             const tick = () => {
-                const remain = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
-                timerEl.textContent = `${remain}s`;
-                if (remain <= 0) { clearInterval(timerInterval); setSessionStatus('REVEAL'); }
+                const remainMs = Math.max(0, endMs - Date.now());
+                const remain = Math.ceil(remainMs / 1000);
+                timerEl.textContent = remain;
+                barEl.style.width = `${Math.min(100, (remainMs / (limit * 1000)) * 100)}%`;
+                if (remain <= 0) clearInterval(timerInterval);
             };
             tick();
-            timerInterval = setInterval(tick, 300);
+            timerInterval = setInterval(tick, 250);
         }
 
-        async function updateResponseCounter() {
+        async function updateHudResponseCount() {
             if (!sessionData?.current_question_id) return;
             const { count } = await db.from('live_responses').select('*', { count: 'exact', head: true }).eq('session_id', sessionId).eq('question_id', sessionData.current_question_id);
-            const answered = count || 0;
-            const total = participantsList.length || 1;
-            document.getElementById('answeredCountBig').textContent = answered;
-            document.getElementById('totalStudentsBig').textContent = participantsList.length;
-            document.getElementById('answeredProgressBar').style.width = `${Math.min(100, Math.round((answered / total) * 100))}%`;
+            document.getElementById('hudAnsweredCount').textContent = count || 0;
+            document.getElementById('hudTotalPlayers').textContent = participantsList.length;
         }
 
-        async function renderRevealStage() {
+        async function renderRevealAnalytics() {
             const q = questionsList.find(item => item.id === sessionData.current_question_id);
             if (!q) return;
             const cfg = q.config || {};
-            const body = document.getElementById('revealStageBody');
+            document.getElementById('revealQuestionTitle').textContent = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, '[...]').replace(/[#*`$]/g, '');
+
             const { data: responses } = await db.from('live_responses').select('*').eq('session_id', sessionId).eq('question_id', q.id);
             const respList = responses || [];
+            const container = document.getElementById('revealBarsContainer');
 
             if (q.question_type === 'poll' || q.question_type === 'multiple_choice') {
                 const options = cfg.options || [];
                 const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
-                const totalResp = respList.length || 1;
-                body.innerHTML = options.map((opt, idx) => {
-                    const count = respList.filter(r => Number(r.answer) === idx).length;
-                    const pct = Math.round((count / totalResp) * 100);
-                    const isCorrect = q.question_type === 'multiple_choice' && String(cfg.correct_index) === String(idx);
+                const total = respList.length || 1;
+                const correctCount = respList.filter(r => r.is_correct).length;
+                document.getElementById('revealAccuracyBadge').textContent = q.question_type === 'poll'
+                    ? `${respList.length} VOTES`
+                    : `${correctCount} / ${respList.length} CORRECT`;
+
+                container.innerHTML = options.map((opt, idx) => {
+                    const cnt = respList.filter(r => Number(r.answer) === idx).length;
+                    const pct = Math.round((cnt / total) * 100);
+                    const isCorr = q.question_type === 'multiple_choice' && String(cfg.correct_index) === String(idx);
                     return `
-                        <div class="p-4 rounded-2xl border ${isCorrect ? 'bg-emerald-500/15 border-emerald-400' : 'bg-white/5 border-white/10'} space-y-2">
-                            <div class="flex justify-between items-center text-sm">
-                                <div class="flex items-center gap-2.5 font-bold ${isCorrect ? 'text-emerald-300' : 'text-white'}">
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 font-display text-xs">${labels[idx] || idx + 1}</span>
+                        <div class="p-4 rounded-2xl border ${isCorr ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]' : 'bg-white/5 border-white/10'} space-y-2">
+                            <div class="flex justify-between items-center text-lg">
+                                <div class="flex items-center gap-3 font-bold ${isCorr ? 'text-emerald-300' : 'text-white'}">
+                                    <span class="w-9 h-9 rounded-xl bg-slate-950 font-cyber text-base flex items-center justify-center">${labels[idx] || idx + 1}</span>
                                     <span>${renderMarkdown(opt)}</span>
-                                    ${isCorrect ? '<span class="px-2.5 py-0.5 bg-emerald-400 text-slate-950 rounded-lg text-xs font-extrabold">✓ เฉลย</span>' : ''}
+                                    ${isCorr ? '<span class="px-3 py-0.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber text-xs font-black">ANSWER</span>' : ''}
                                 </div>
-                                <span class="font-display font-bold text-sky-400">${count} คน (${pct}%)</span>
+                                <span class="font-cyber font-black text-sky-300">${cnt} <span class="text-sm text-slate-400">(${pct}%)</span></span>
                             </div>
-                            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
-                                <div class="h-full ${isCorrect ? 'bg-emerald-400' : 'bg-sky-500'} transition-all duration-500" style="width: ${pct}%"></div>
+                            <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden">
+                                <div class="h-full ${isCorr ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-sky-500'} transition-all duration-700" style="width: ${pct}%"></div>
                             </div>
                         </div>
                     `;
-                }).join('') + (cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 text-sm text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : '');
+                }).join('') + (cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-base text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : '');
             } else {
                 const correctCount = respList.filter(r => r.is_correct).length;
+                document.getElementById('revealAccuracyBadge').textContent = `${correctCount} / ${respList.length} CORRECT`;
                 let ansHtml = '';
                 if (q.question_type === 'fill_blank') ansHtml = (cfg.accepted_answers || []).join(' / ');
-                else if (q.question_type === 'dropdown') ansHtml = (cfg.blanks || []).map((b, i) => `ช่อง ${i + 1}: ${b.answer}`).join(' | ');
+                else if (q.question_type === 'dropdown') ansHtml = (cfg.blanks || []).map((b, i) => `ช่อง ${i + 1}: ${b.answer}`).join('  |  ');
                 else if (q.question_type === 'matching') ansHtml = (cfg.pairs || []).map(p => `${p.left} ➔ ${p.right}`).join('<br>');
 
-                body.innerHTML = `
-                    <div class="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 space-y-2">
-                        <div class="text-xs font-bold text-emerald-300">เฉลยที่ถูกต้อง (ตอบถูก ${correctCount} จาก ${respList.length} คน):</div>
-                        <div class="text-base font-bold text-white">${ansHtml}</div>
+                container.innerHTML = `
+                    <div class="p-6 rounded-3xl bg-emerald-500/20 border-2 border-emerald-400 text-center space-y-2">
+                        <div class="font-cyber text-xs font-black text-emerald-300 tracking-widest">CORRECT ANSWER</div>
+                        <div class="text-2xl font-extrabold text-white">${ansHtml}</div>
                     </div>
-                    ${cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 text-sm text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
+                    ${cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-base text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
                 `;
             }
         }
 
-        function renderLeaderboard() {
-            const container = document.getElementById('leaderboardList');
-            if (participantsList.length === 0) {
-                container.innerHTML = `<div class="text-center text-slate-400 py-8 text-sm">ยังไม่มีผู้เข้าร่วม</div>`;
-                return;
-            }
-            container.innerHTML = participantsList.map((p, idx) => {
-                const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
-                const highlight = idx < 3 ? 'border-amber-400/50 bg-amber-400/10' : 'border-white/10 bg-white/5';
+        function renderPodiumAndStandings() {
+            const podium = document.getElementById('podiumContainer');
+            const runnerList = document.getElementById('runnerUpList');
+
+            const p1 = participantsList[0];
+            const p2 = participantsList[1];
+            const p3 = participantsList[2];
+
+            const buildPedestal = (player, rank, heightClass, colorClass, crown) => {
+                if (!player) return `<div></div>`;
                 return `
-                    <div class="p-4 rounded-2xl border ${highlight} flex justify-between items-center">
-                        <div class="flex items-center gap-3.5">
-                            <span class="font-display font-extrabold text-xl w-10 text-center text-amber-300">${medal}</span>
-                            <span class="font-bold text-base text-white">${escapeHtml(p.nickname)}</span>
+                    <div class="flex flex-col items-center text-center animate-pop">
+                        <div class="text-3xl mb-1">${crown}</div>
+                        <div class="font-bold text-base text-white truncate max-w-[160px] mb-1">${escapeHtml(player.nickname)}</div>
+                        <div class="font-cyber text-sm font-black text-amber-300 mb-2">${player.score || 0} PTS</div>
+                        <div class="w-full ${heightClass} rounded-t-3xl bg-gradient-to-t ${colorClass} border-t-2 flex items-center justify-center font-cyber text-4xl font-black text-white shadow-2xl">
+                            #${rank}
                         </div>
-                        <span class="font-display font-extrabold text-xl text-sky-400">${p.score || 0} <span class="text-xs text-slate-400">PTS</span></span>
                     </div>
                 `;
-            }).join('');
+            };
+
+            podium.innerHTML =
+                buildPedestal(p2, 2, 'h-28', 'from-slate-700/80 to-slate-500/40 border-slate-300', '🥈') +
+                buildPedestal(p1, 1, 'h-40', 'from-amber-500/60 to-yellow-400/30 border-amber-300', '👑') +
+                buildPedestal(p3, 3, 'h-20', 'from-orange-700/70 to-amber-700/30 border-orange-400', '🥉');
+
+            const rest = participantsList.slice(3, 9);
+            runnerList.innerHTML = rest.map((p, i) => `
+                <div class="px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <span class="font-cyber text-sm font-bold text-slate-400">#${i + 4}</span>
+                        <span class="font-bold text-sm text-white">${escapeHtml(p.nickname)}</span>
+                    </div>
+                    <span class="font-cyber text-sm font-black text-sky-400">${p.score || 0}</span>
+                </div>
+            `).join('');
         }
 
-        initPresenter();
+        initBroadcastStage();
     </script>
 </body>
 </html>
