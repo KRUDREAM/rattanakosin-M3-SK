@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CYBER-QUIZ // STUDENT TERMINAL</title>
+    <title>CYBER-QUIZ // NEURAL TERMINAL</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -13,35 +13,30 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <style>
-        :root {
-            --neon-cyan: #00f3ff;
-            --neon-pink: #ff007f;
-            --neon-yellow: #fcee0a;
-            --cyber-bg: #05050a;
-        }
         body {
             font-family: 'Prompt', sans-serif;
-            background-color: var(--cyber-bg);
+            background-color: #05050a;
             color: #e2e8f0;
             background-image: 
+                radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(255, 0, 127, 0.08), transparent 40%),
                 linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
-            background-size: 32px 32px;
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
         }
         .font-cyber { font-family: 'Orbitron', sans-serif; }
         .cyber-card {
-            background: rgba(12, 16, 29, 0.92);
+            background: rgba(12, 16, 29, 0.94);
             border: 1px solid rgba(0, 243, 255, 0.35);
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1), inset 0 0 15px rgba(0, 243, 255, 0.05);
-            backdrop-filter: blur(12px);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.1), inset 0 0 15px rgba(0, 243, 255, 0.04);
+            backdrop-filter: blur(14px);
         }
         .cyber-btn {
             clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
             transition: all 0.2s ease;
         }
         .cyber-btn:active { transform: scale(0.97); }
-        .neon-text-cyan { text-shadow: 0 0 10px rgba(0, 243, 255, 0.7); }
-        .neon-text-pink { text-shadow: 0 0 10px rgba(255, 0, 127, 0.7); }
+        .neon-text-cyan { text-shadow: 0 0 12px rgba(0, 243, 255, 0.7); }
         .prose table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; border: 1px solid #00f3ff55; }
         .prose th, .prose td { border: 1px solid #00f3ff44; padding: 0.4rem; }
         .prose img { max-height: 220px; border-radius: 0.5rem; margin: 0.5rem auto; }
@@ -49,23 +44,30 @@
             0%, 100% { border-color: rgba(0, 243, 255, 0.4); }
             50% { border-color: rgba(255, 0, 127, 0.8); }
         }
-        .animate-cyber-pulse { animation: pulse-border 2s infinite; }
+        .animate-cyber-pulse { animation: pulse-border 2.2s infinite; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between p-4 max-w-xl mx-auto">
 
     <!-- Top Status Bar -->
-    <header class="flex justify-between items-center py-2 px-3 cyber-card rounded-xl mb-4">
+    <header class="flex justify-between items-center py-2.5 px-3.5 cyber-card rounded-xl mb-4">
         <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
             <span class="font-cyber text-xs tracking-widest text-cyan-400 font-bold">NEURAL-LINK // QUIZ</span>
         </div>
-        <div id="studentHeaderInfo" class="hidden flex items-center gap-3 text-xs">
-            <span id="hdrName" class="font-bold text-pink-400 truncate max-w-[110px]">-</span>
+
+        <!-- Student Live Info (When in room) -->
+        <div id="studentHeaderInfo" class="hidden flex items-center gap-2.5 text-xs">
+            <span id="hdrName" class="font-bold text-pink-400 truncate max-w-[100px]">-</span>
             <span class="px-2 py-0.5 bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-cyber font-bold rounded">
                 <span id="hdrScore">0</span> PTS
             </span>
         </div>
+
+        <!-- Admin / Creator Portal Trigger Button -->
+        <button id="btnOpenAdminLogin" onclick="openAdminLoginModal()" class="px-3 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600 border border-pink-500/60 text-pink-300 hover:text-white font-bold text-[11px] transition-all flex items-center gap-1.5">
+            <i class="fas fa-user-shield"></i> <span>เข้าสู่ระบบสร้างข้อสอบ</span>
+        </button>
     </header>
 
     <!-- Main Dynamic View -->
@@ -74,9 +76,9 @@
         <!-- 1. JOIN SCREEN -->
         <section id="viewJoin" class="cyber-card p-6 rounded-2xl space-y-5 animate-cyber-pulse">
             <div class="text-center space-y-1">
-                <div class="inline-block px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/40 text-pink-400 font-cyber text-[10px] tracking-widest mb-1">SYSTEM READY</div>
+                <div class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-cyber text-[10px] tracking-widest mb-1">STUDENT ACCESS TERMINAL</div>
                 <h1 class="font-cyber text-2xl font-black text-cyan-400 neon-text-cyan tracking-wider">CYBER QUIZ</h1>
-                <p class="text-xs text-slate-400">กรอกรหัสห้องและชื่อของคุณเพื่อเชื่อมต่อเข้าสู่ระบบ</p>
+                <p class="text-xs text-slate-400">กรอกรหัสห้องและชื่อของคุณเพื่อเข้าร่วมตอบคำถามแบบ Realtime</p>
             </div>
 
             <div class="space-y-4">
@@ -92,6 +94,13 @@
                     <i class="fas fa-bolt mr-1.5"></i> เชื่อมต่อเข้าห้อง (CONNECT)
                 </button>
             </div>
+
+            <div class="pt-3 border-t border-slate-800/80 flex justify-between items-center text-[11px] text-slate-400">
+                <span>สำหรับวิทยากร / ผู้สร้างชุดข้อสอบ:</span>
+                <button onclick="openAdminLoginModal()" class="text-pink-400 hover:text-pink-300 font-bold underline">
+                    ล็อกอินเข้าสู่ระบบ <i class="fas fa-arrow-right ml-0.5"></i>
+                </button>
+            </div>
         </section>
 
         <!-- 2. WAITING / SLIDE VIEW -->
@@ -104,16 +113,18 @@
                 <p id="waitingTitle" class="text-sm font-bold text-white">กำลังรอวิทยากรเริ่มคำถาม...</p>
                 <p class="text-xs text-slate-400 leading-relaxed">หากวิทยากรกำลังบรรยายสไลด์อยู่<br>กรุณาดูเนื้อหาบนหน้าจอหลักได้เลย</p>
             </div>
-            <div class="pt-2">
+            <div class="pt-2 flex justify-center items-center gap-2">
                 <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-pink-400">
                     ROOM: <strong id="waitRoomBadge">-</strong>
                 </span>
+                <button onclick="leaveRoom()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">
+                    ออกจากห้อง
+                </button>
             </div>
         </section>
 
         <!-- 3. ACTIVE QUESTION VIEW -->
         <section id="viewQuestion" class="hidden space-y-4">
-            <!-- Timer & Question Header -->
             <div class="cyber-card p-4 rounded-2xl space-y-3">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                     <span id="qBadgeType" class="px-2.5 py-0.5 rounded bg-pink-500/20 border border-pink-500/40 text-pink-300 font-cyber text-[10px] font-bold">QUESTION</span>
@@ -125,15 +136,12 @@
                 <div id="qContentArea" class="prose prose-invert max-w-none text-sm leading-relaxed text-white"></div>
             </div>
 
-            <!-- Interactive Answer Area -->
             <div id="answerInputArea" class="cyber-card p-4 rounded-2xl space-y-3"></div>
 
-            <!-- Submit Button -->
             <button id="btnSubmitAnswer" onclick="submitStudentAnswer()" class="w-full py-3.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black text-base cyber-btn shadow-[0_0_20px_rgba(255,0,127,0.4)]">
                 <i class="fas fa-paper-plane mr-1.5"></i> ส่งคำตอบ (TRANSMIT)
             </button>
 
-            <!-- Locked State after submit -->
             <div id="answerSubmittedBanner" class="hidden cyber-card p-5 rounded-2xl text-center space-y-2 border-emerald-400/50">
                 <i class="fas fa-check-circle text-3xl text-emerald-400"></i>
                 <div class="font-bold text-emerald-300 text-sm">ส่งคำตอบเข้าสู่ระบบเรียบร้อยแล้ว!</div>
@@ -171,10 +179,82 @@
         let timerInterval = null;
         let questionStartLocal = Date.now();
 
-        // Check URL param ?room=XXXXXX
         const params = new URLSearchParams(window.location.search);
         if (params.get('room')) {
             document.getElementById('inputRoomCode').value = params.get('room').toUpperCase();
+        }
+
+        // Check if Admin is already logged in
+        (async function checkAdminHeaderStatus() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session && session.user) {
+                const btn = document.getElementById('btnOpenAdminLogin');
+                if (btn) {
+                    btn.innerHTML = `<i class="fas fa-crown text-yellow-300"></i> <span>ไปหน้าจัดการข้อสอบ</span>`;
+                    btn.onclick = () => { window.location.href = 'admin.html'; };
+                }
+            }
+        })();
+
+        // Admin Login Modal inside index.html
+        async function openAdminLoginModal() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session && session.user) {
+                window.location.href = 'admin.html';
+                return;
+            }
+
+            const { value: creds } = await Swal.fire({
+                title: '🔐 เข้าสู่ระบบจัดการชุดข้อสอบ',
+                width: '440px',
+                background: '#0c101d',
+                color: '#f1f5f9',
+                html: `
+                    <div class="space-y-3 text-left text-xs pt-2">
+                        <p class="text-slate-400">เข้าสู่ระบบด้วยบัญชีผู้ใช้งานที่เพิ่มไว้ใน Supabase Authentication</p>
+                        <div>
+                            <label class="block font-bold text-cyan-300 mb-1">อีเมล (Email)</label>
+                            <input type="email" id="swalLoginEmail" class="w-full px-3.5 py-2.5 bg-slate-950 border border-cyan-500/40 focus:border-cyan-400 rounded-xl text-sm text-white outline-none" placeholder="user@example.com">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-pink-400 mb-1">รหัสผ่าน (Password)</label>
+                            <input type="password" id="swalLoginPass" class="w-full px-3.5 py-2.5 bg-slate-950 border border-pink-500/40 focus:border-pink-400 rounded-xl text-sm text-white outline-none" placeholder="••••••••">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-sign-in-alt mr-1"></i> เข้าสู่ระบบ',
+                cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#06b6d4',
+                preConfirm: async () => {
+                    const email = document.getElementById('swalLoginEmail').value.trim();
+                    const password = document.getElementById('swalLoginPass').value;
+                    if (!email || !password) {
+                        Swal.showValidationMessage('กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน');
+                        return false;
+                    }
+                    const { data, error } = await db.auth.signInWithPassword({ email, password });
+                    if (error || !data.user) {
+                        Swal.showValidationMessage(`เข้าสู่ระบบไม่สำเร็จ: ${error?.message || 'ข้อมูลไม่ถูกต้อง'}`);
+                        return false;
+                    }
+                    return data.user;
+                }
+            });
+
+            if (creds) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'เข้าสู่ระบบสำเร็จ!',
+                    text: 'กำลังพาไปยังหน้าจัดการชุดข้อสอบ...',
+                    timer: 1000,
+                    showConfirmButton: false,
+                    background: '#0c101d',
+                    color: '#fff'
+                }).then(() => {
+                    window.location.href = 'admin.html';
+                });
+            }
         }
 
         function escapeHtml(str) {
@@ -206,6 +286,16 @@
             });
         }
 
+        function leaveRoom() {
+            sessionData = null;
+            participantData = null;
+            currentQuestion = null;
+            clearInterval(timerInterval);
+            document.getElementById('studentHeaderInfo').classList.add('hidden');
+            document.getElementById('btnOpenAdminLogin').classList.remove('hidden');
+            showSection('viewJoin');
+        }
+
         async function joinSession() {
             const roomCode = document.getElementById('inputRoomCode').value.trim().toUpperCase();
             const nickname = document.getElementById('inputNickname').value.trim();
@@ -219,11 +309,10 @@
 
             const { data: sess, error } = await db.from('live_sessions').select('*').eq('room_code', roomCode).single();
             if (error || !sess) {
-                Swal.fire({ icon: 'error', title: 'ไม่พบห้องนี้', text: 'ตรวจสอบรหัสห้องอีกครั้ง', background: '#0c101d', color: '#fff' });
+                Swal.fire({ icon: 'error', title: 'ไม่พบห้องนี้', text: 'กรุณาตรวจสอบรหัสห้องกับวิทยากรอีกครั้ง', background: '#0c101d', color: '#fff' });
                 return;
             }
 
-            // Check existing participant in localStorage
             const storageKey = `cyber_part_${sess.id}`;
             const savedPartId = localStorage.getItem(storageKey);
             let part = null;
@@ -254,6 +343,7 @@
             sessionData = sess;
             participantData = part;
 
+            document.getElementById('btnOpenAdminLogin').classList.add('hidden');
             document.getElementById('studentHeaderInfo').classList.remove('hidden');
             document.getElementById('hdrName').textContent = part.nickname;
             document.getElementById('hdrScore').textContent = part.score || 0;
@@ -301,7 +391,6 @@
                     lastSubmittedResponse = null;
                     questionStartLocal = Date.now();
 
-                    // Check if already answered (in case of page refresh)
                     const { data: existingResp } = await db.from('live_responses')
                         .select('*')
                         .eq('question_id', q.id)
@@ -365,7 +454,6 @@
             const cfg = q.config || {};
 
             if (q.question_type === 'dropdown') {
-                // Render text with inline <select>
                 let slotIdx = 0;
                 const replacedText = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, (_, inner) => {
                     const parts = inner.split('|').map(s => s.trim()).filter(Boolean);
@@ -443,11 +531,7 @@
                     return;
                 }
                 userAnswer = Number(checked.value);
-                if (q.question_type === 'poll') {
-                    isCorrect = true;
-                } else {
-                    isCorrect = String(userAnswer) === String(cfg.correct_index);
-                }
+                isCorrect = q.question_type === 'poll' ? true : (String(userAnswer) === String(cfg.correct_index));
             } else if (q.question_type === 'fill_blank') {
                 const val = document.getElementById('fillBlankInput')?.value.trim();
                 if (!val) {
@@ -479,14 +563,13 @@
                 isCorrect = pairs.length > 0 && pairs.every((p, idx) => String(p.right).trim() === String(values[idx]).trim());
             }
 
-            // Speed-based Scoring Calculation
             const elapsedMs = Math.max(0, Date.now() - questionStartLocal);
             const basePts = Number(q.base_points || 1000);
             const limitSec = Number(sessionData.time_limit || 0);
             let pointsEarned = 0;
 
             if (q.question_type === 'poll') {
-                pointsEarned = 100; // Participation points for poll
+                pointsEarned = 100;
             } else if (isCorrect) {
                 if (limitSec > 0) {
                     const ratio = Math.max(0, 1 - (elapsedMs / (limitSec * 1000)));
@@ -523,7 +606,6 @@
             const cfg = q.config || {};
             const isPoll = q.question_type === 'poll';
 
-            // Fetch latest response if needed
             if (!lastSubmittedResponse) {
                 const { data } = await db.from('live_responses')
                     .select('*')
@@ -571,7 +653,6 @@
                 `;
             }
 
-            // Fetch current rank
             const { data: allParts } = await db.from('live_participants')
                 .select('id, score')
                 .eq('session_id', sessionData.id)
