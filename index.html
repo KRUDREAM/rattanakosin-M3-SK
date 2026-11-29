@@ -36,6 +36,14 @@
         .tactile-btn:active { transform: scale(0.96); }
         .option-card { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .option-card:active { transform: scale(0.97); }
+        .flipped-arena {
+            transform: rotate(180deg);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .normal-arena {
+            transform: rotate(0deg);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
         .prose table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
         .prose th, .prose td { border: 1px solid rgba(148, 163, 184, 0.25); padding: 0.5rem 0.75rem; }
         .prose th { background: rgba(56, 189, 248, 0.15); }
@@ -44,7 +52,8 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between p-4 max-w-xl mx-auto">
 
-    <header class="flex justify-between items-center py-2.5 px-4 glass-panel rounded-2xl mb-4">
+    <!-- Top Header -->
+    <header class="flex justify-between items-center py-2.5 px-4 glass-panel rounded-2xl mb-3">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-500 flex items-center justify-center text-slate-950 font-black shadow-lg">
                 <i class="fas fa-bolt text-sm"></i>
@@ -58,7 +67,10 @@
         </div>
 
         <div id="studentHeaderInfo" class="hidden flex items-center gap-2">
-            <span id="hdrName" class="text-xs font-semibold text-slate-200 truncate max-w-[110px]">-</span>
+            <span id="hdrStreak" class="hidden px-2 py-1 rounded-xl bg-orange-500/20 border border-orange-400/40 text-orange-300 font-display font-bold text-xs" title="ตอบถูกต่อเนื่อง">
+                🔥 <span id="hdrStreakNum">0</span>
+            </span>
+            <span id="hdrName" class="text-xs font-semibold text-slate-200 truncate max-w-[95px]">-</span>
             <span class="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 font-display font-bold text-xs">
                 <i class="fas fa-star text-[10px] mr-1"></i><span id="hdrScore">0</span>
             </span>
@@ -69,7 +81,43 @@
         </button>
     </header>
 
-    <main class="flex-1 flex flex-col justify-center">
+    <!-- Power-Ups Tactical Dock (Visible when joined & enabled) -->
+    <div id="powerupDock" class="hidden glass-panel p-2.5 rounded-2xl mb-3 grid grid-cols-4 gap-2">
+        <!-- 1. Steal 15% -->
+        <button id="btnSkillSteal" onclick="openTargetPicker('STEAL')" class="p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-center transition-all">
+            <div class="text-sm">🃏</div>
+            <div class="text-[10px] font-bold text-rose-300 leading-tight">Steal 15%</div>
+            <div id="lblSkillSteal" class="text-[9px] text-slate-300 font-semibold">1 สิทธิ์</div>
+        </button>
+
+        <!-- 2. x2 Boost -->
+        <button id="btnSkillDouble" onclick="activateDoubleBoost()" class="p-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-center transition-all">
+            <div class="text-sm">🔥</div>
+            <div class="text-[10px] font-bold text-amber-300 leading-tight">คะแนน x2</div>
+            <div id="lblSkillDouble" class="text-[9px] text-slate-300 font-semibold">1 สิทธิ์</div>
+        </button>
+
+        <!-- 3. Flip Screen (Streak 2) -->
+        <button id="btnSkillFlip" onclick="openTargetPicker('FLIP')" class="p-2 rounded-xl bg-purple-500/15 border border-purple-500/40 text-center transition-all">
+            <div class="text-sm">🌀</div>
+            <div class="text-[10px] font-bold text-purple-300 leading-tight">กลับหัวจอ</div>
+            <div id="lblSkillFlip" class="text-[9px] text-slate-400 font-semibold">Streak 2</div>
+        </button>
+
+        <!-- 4. Shield (Streak 3) -->
+        <div id="badgeSkillShield" class="p-2 rounded-xl bg-white/5 border border-white/10 text-center">
+            <div class="text-sm">🛡️</div>
+            <div class="text-[10px] font-bold text-sky-300 leading-tight">โล่ป้องกัน</div>
+            <div id="lblSkillShield" class="text-[9px] text-slate-400 font-semibold">Streak 3</div>
+        </div>
+    </div>
+
+    <!-- Flip Alert Banner -->
+    <div id="flipWarningBanner" class="hidden mb-3 px-4 py-2 rounded-2xl bg-purple-600/30 border border-purple-400 text-center text-xs font-bold text-purple-200 animate-pulse">
+        🌀 คุณโดนคลื่นกลับหัวจาก <span id="flipAttackerName" class="text-amber-300">คู่แข่ง</span>! (<span id="flipCountdown">6</span>s)
+    </div>
+
+    <main id="arenaMainContainer" class="flex-1 flex flex-col justify-center normal-arena">
         <!-- 1. JOIN -->
         <section id="viewJoin" class="glass-panel p-7 rounded-3xl space-y-6">
             <div class="text-center space-y-2">
@@ -95,7 +143,7 @@
             </div>
         </section>
 
-        <!-- 2. WAITING (ไม่มีปุ่มออกจากห้อง) -->
+        <!-- 2. WAITING -->
         <section id="viewWaiting" class="hidden glass-panel p-8 rounded-3xl text-center space-y-6">
             <div class="relative w-24 h-24 mx-auto">
                 <div class="absolute inset-0 rounded-full bg-sky-400/20 animate-ping"></div>
@@ -106,7 +154,7 @@
             <div class="space-y-2">
                 <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">เชื่อมต่อสำเร็จแล้ว</span>
                 <h2 id="waitingTitle" class="text-xl font-bold text-white pt-1">กำลังรอวิทยากรเริ่มคำถาม...</h2>
-                <p class="text-xs text-slate-400 leading-relaxed">ติดตามเนื้อหาบนหน้าจอหลักได้เลย<br>เมื่อมีคำถามใหม่ หน้าจอนี้จะเปลี่ยนให้อัตโนมัติ</p>
+                <p class="text-xs text-slate-400 leading-relaxed">ติดตามเนื้อหาบนหน้าจอหลักได้เลย<br>ตอบถูกติดกัน 2 ข้อปลดล็อก <strong>กลับหัวจอ</strong> • 3 ข้อปลดล็อก <strong>โล่ป้องกัน</strong></p>
             </div>
             <div class="pt-2 flex justify-center">
                 <span class="px-4 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
@@ -117,6 +165,10 @@
 
         <!-- 3. QUESTION -->
         <section id="viewQuestion" class="hidden space-y-4">
+            <div id="doubleActiveBanner" class="hidden px-4 py-2 rounded-2xl bg-amber-400/20 border border-amber-400 text-center text-xs font-extrabold text-amber-300">
+                🔥 เปิดใช้งาน คะแนน x2 สำหรับข้อนี้แล้ว!
+            </div>
+
             <div class="glass-panel p-5 rounded-3xl space-y-3">
                 <div class="flex justify-between items-center">
                     <span id="qBadgeType" class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 text-xs font-bold">คำถาม</span>
@@ -153,6 +205,7 @@
             <div id="revealPointsBox" class="inline-block px-4 py-1.5 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-300 font-display font-bold text-sm">
                 +0 คะแนน
             </div>
+            <div id="revealStreakNote" class="text-xs font-bold text-orange-300"></div>
             <div id="revealCorrectBox" class="p-4 rounded-2xl bg-slate-950/60 border border-white/10 text-left text-xs space-y-2"></div>
             <div id="revealRankBox" class="pt-2 text-xs text-sky-300 font-semibold"></div>
         </section>
@@ -170,8 +223,11 @@
         let currentQuestion = null;
         let hasSubmittedCurrent = false;
         let lastSubmittedResponse = null;
+        let isDoubleArmedThisQuestion = false;
+        let lastProcessedStreakQId = null;
         let timerInterval = null;
         let fallbackPollInterval = null;
+        let flipTimerInterval = null;
         let questionStartLocal = Date.now();
 
         const params = new URLSearchParams(window.location.search);
@@ -180,7 +236,6 @@
             document.getElementById('inputRoomCode').value = urlRoomParam;
         }
 
-        // กู้คืนการเชื่อมต่ออัตโนมัติเมื่อ Refresh หน้าจอ
         (async function autoRejoinIfSaved() {
             const savedRoom = localStorage.getItem('pulse_active_room');
             const savedNick = localStorage.getItem('pulse_active_nick');
@@ -208,7 +263,6 @@
                 window.location.href = 'admin.html';
                 return;
             }
-
             const { value: creds } = await Swal.fire({
                 title: 'เข้าสู่ระบบ Admin',
                 width: '420px',
@@ -216,14 +270,13 @@
                 color: '#f8fafc',
                 html: `
                     <div class="space-y-3 text-left text-xs pt-2">
-                        <p class="text-slate-400">ล็อกอินด้วยบัญชีที่สร้างไว้ใน Supabase Authentication</p>
                         <div>
                             <label class="block font-semibold text-slate-300 mb-1">อีเมล (Email)</label>
-                            <input type="email" id="swalLoginEmail" class="w-full px-3.5 py-2.5 bg-slate-950 border border-white/15 focus:border-sky-400 rounded-xl text-sm text-white outline-none" placeholder="name@example.com">
+                            <input type="email" id="swalLoginEmail" class="w-full px-3.5 py-2.5 bg-slate-950 border border-white/15 rounded-xl text-sm text-white outline-none">
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-300 mb-1">รหัสผ่าน (Password)</label>
-                            <input type="password" id="swalLoginPass" class="w-full px-3.5 py-2.5 bg-slate-950 border border-white/15 focus:border-sky-400 rounded-xl text-sm text-white outline-none" placeholder="••••••••">
+                            <input type="password" id="swalLoginPass" class="w-full px-3.5 py-2.5 bg-slate-950 border border-white/15 rounded-xl text-sm text-white outline-none">
                         </div>
                     </div>
                 `,
@@ -234,22 +287,15 @@
                 preConfirm: async () => {
                     const email = document.getElementById('swalLoginEmail').value.trim();
                     const password = document.getElementById('swalLoginPass').value;
-                    if (!email || !password) {
-                        Swal.showValidationMessage('กรุณากรอกอีเมลและรหัสผ่าน');
-                        return false;
-                    }
                     const { data, error } = await db.auth.signInWithPassword({ email, password });
                     if (error || !data.user) {
-                        Swal.showValidationMessage(error?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+                        Swal.showValidationMessage(error?.message || 'เข้าสู่ระบบไม่สำเร็จ');
                         return false;
                     }
                     return data.user;
                 }
             });
-
-            if (creds) {
-                window.location.href = 'admin.html';
-            }
+            if (creds) window.location.href = 'admin.html';
         }
 
         function escapeHtml(str) {
@@ -281,10 +327,251 @@
             });
         }
 
-        function handleKickedOut() {
-            if (sessionData) {
-                localStorage.removeItem(`pulse_part_${sessionData.id}`);
+        function refreshPowerupDock() {
+            if (!sessionData || !participantData) return;
+            const dock = document.getElementById('powerupDock');
+            const enabled = sessionData.enable_powerups !== false;
+            dock.classList.toggle('hidden', !enabled);
+
+            // Header score & streak
+            document.getElementById('hdrScore').textContent = participantData.score || 0;
+            const streak = Number(participantData.streak || 0);
+            const streakBadge = document.getElementById('hdrStreak');
+            streakBadge.classList.toggle('hidden', streak <= 0);
+            document.getElementById('hdrStreakNum').textContent = streak;
+
+            // 1. Steal
+            const btnSteal = document.getElementById('btnSkillSteal');
+            const lblSteal = document.getElementById('lblSkillSteal');
+            if (participantData.steal_used) {
+                btnSteal.disabled = true;
+                btnSteal.className = 'p-2 rounded-xl bg-white/5 border border-white/10 text-center opacity-40 cursor-not-allowed';
+                lblSteal.textContent = 'ใช้แล้ว';
+            } else {
+                btnSteal.disabled = false;
+                btnSteal.className = 'p-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-center tactile-btn cursor-pointer';
+                lblSteal.textContent = 'พร้อมใช้ (1)';
             }
+
+            // 2. x2 Boost
+            const btnDouble = document.getElementById('btnSkillDouble');
+            const lblDouble = document.getElementById('lblSkillDouble');
+            if (isDoubleArmedThisQuestion) {
+                btnDouble.disabled = true;
+                btnDouble.className = 'p-2 rounded-xl bg-amber-400/30 border-2 border-amber-300 text-center animate-pulse';
+                lblDouble.textContent = 'เปิดใช้งานอยู่!';
+            } else if (participantData.double_used) {
+                btnDouble.disabled = true;
+                btnDouble.className = 'p-2 rounded-xl bg-white/5 border border-white/10 text-center opacity-40 cursor-not-allowed';
+                lblDouble.textContent = 'ใช้แล้ว';
+            } else {
+                btnDouble.disabled = false;
+                btnDouble.className = 'p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-center tactile-btn cursor-pointer';
+                lblDouble.textContent = 'พร้อมใช้ (1)';
+            }
+
+            // 3. Flip Screen
+            const charges = Number(participantData.flip_charges || 0);
+            const btnFlip = document.getElementById('btnSkillFlip');
+            const lblFlip = document.getElementById('lblSkillFlip');
+            if (charges > 0) {
+                btnFlip.disabled = false;
+                btnFlip.className = 'p-2 rounded-xl bg-purple-500/25 hover:bg-purple-500/35 border border-purple-400 text-center tactile-btn cursor-pointer shadow-lg shadow-purple-500/20';
+                lblFlip.textContent = `พร้อมใช้ (${charges})`;
+                lblFlip.className = 'text-[9px] text-purple-200 font-bold';
+            } else {
+                btnFlip.disabled = true;
+                btnFlip.className = 'p-2 rounded-xl bg-white/5 border border-white/10 text-center opacity-50 cursor-not-allowed';
+                lblFlip.textContent = 'Streak 2';
+                lblFlip.className = 'text-[9px] text-slate-400 font-semibold';
+            }
+
+            // 4. Shield
+            const hasShield = Boolean(participantData.has_shield);
+            const badgeShield = document.getElementById('badgeSkillShield');
+            const lblShield = document.getElementById('lblSkillShield');
+            if (hasShield) {
+                badgeShield.className = 'p-2 rounded-xl bg-sky-500/25 border border-sky-400 text-center shadow-lg shadow-sky-500/20';
+                lblShield.textContent = 'กำลังคุ้มกัน';
+                lblShield.className = 'text-[9px] text-sky-200 font-bold';
+            } else {
+                badgeShield.className = 'p-2 rounded-xl bg-white/5 border border-white/10 text-center opacity-50';
+                lblShield.textContent = 'Streak 3';
+                lblShield.className = 'text-[9px] text-slate-400 font-semibold';
+            }
+        }
+
+        async function activateDoubleBoost() {
+            if (!sessionData || !participantData || sessionData.enable_powerups === false) return;
+            if (participantData.double_used || isDoubleArmedThisQuestion) return;
+
+            if (sessionData.status !== 'QUESTION' || hasSubmittedCurrent) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'กดเปิดใช้ได้ตอนกำลังทำคำถาม',
+                    text: 'ให้กดเปิดสกิล x2 ก่อนกดยืนยันคำตอบในข้อที่มั่นใจ',
+                    timer: 1800,
+                    showConfirmButton: false,
+                    background: '#111827',
+                    color: '#fff'
+                });
+                return;
+            }
+
+            isDoubleArmedThisQuestion = true;
+            participantData.double_used = true;
+            await db.from('live_participants').update({ double_used: true }).eq('id', participantData.id);
+
+            document.getElementById('doubleActiveBanner').classList.remove('hidden');
+            refreshPowerupDock();
+            if (navigator.vibrate) navigator.vibrate([30, 30, 60]);
+        }
+
+        async function openTargetPicker(skillType) {
+            if (!sessionData || !participantData || sessionData.enable_powerups === false) return;
+            if (skillType === 'STEAL' && participantData.steal_used) return;
+            if (skillType === 'FLIP' && Number(participantData.flip_charges || 0) <= 0) return;
+
+            const { data: others } = await db.from('live_participants')
+                .select('id, nickname, score, has_shield, protected_question_id')
+                .eq('session_id', sessionData.id)
+                .neq('id', participantData.id)
+                .order('score', { ascending: false });
+
+            const targets = others || [];
+            if (targets.length === 0) {
+                Swal.fire({ icon: 'info', title: 'ยังไม่มีผู้เล่นคนอื่นในห้อง', timer: 1400, showConfirmButton: false, background: '#111827', color: '#fff' });
+                return;
+            }
+
+            const titleText = skillType === 'STEAL' ? '🃏 เลือกเป้าหมายเพื่อ Steal คะแนน 15%' : '🌀 เลือกเป้าหมายเพื่อส่งคลื่นกลับหัวจอ';
+            const listHtml = targets.map(t => {
+                const isProtected = sessionData.current_question_id && t.protected_question_id === sessionData.current_question_id;
+                return `
+                    <button type="button" onclick="confirmUseTargetSkill('${skillType}', '${t.id}', '${escapeHtml(t.nickname)}')"
+                        ${isProtected ? 'disabled' : ''}
+                        class="w-full p-3 rounded-xl border text-left flex justify-between items-center mb-2 transition-all ${isProtected ? 'bg-white/5 border-white/10 opacity-45 cursor-not-allowed' : 'bg-slate-900 hover:bg-sky-500/20 border-white/15 hover:border-sky-400'}">
+                        <div>
+                            <div class="font-bold text-sm text-white">${escapeHtml(t.nickname)} ${isProtected ? '🔒' : ''}</div>
+                            <div class="text-[11px] text-amber-300">${t.score || 0} คะแนน</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-sky-300">
+                            ${isProtected ? 'ติดเกราะ' : 'เลือกเป้าหมาย'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            Swal.fire({
+                title: titleText,
+                html: `<div class="max-h-72 overflow-y-auto pt-2">${listHtml}</div>`,
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'ยกเลิก',
+                background: '#111827',
+                color: '#fff'
+            });
+        }
+
+        async function confirmUseTargetSkill(skillType, targetId, targetName) {
+            Swal.close();
+            if (skillType === 'STEAL') {
+                const { data: res, error } = await db.rpc('execute_steal_powerup', {
+                    p_session_id: sessionData.id,
+                    p_question_id: sessionData.current_question_id || null,
+                    p_actor_id: participantData.id,
+                    p_target_id: targetId
+                });
+
+                if (error || !res) {
+                    Swal.fire({ icon: 'error', title: 'ใช้สกิลไม่สำเร็จ', background: '#111827', color: '#fff' });
+                    return;
+                }
+
+                if (res.status === 'PROTECTED') {
+                    Swal.fire({ icon: 'info', title: 'โจมตีไม่สำเร็จ', text: res.message, background: '#111827', color: '#fff' });
+                } else if (res.status === 'BLOCKED') {
+                    participantData.steal_used = true;
+                    refreshPowerupDock();
+                    Swal.fire({ icon: 'warning', title: '🛡️ ติดโล่ป้องกัน!', text: `${targetName} มีโล่ป้องกันจึงบล็อกการ Steal ของคุณได้!`, background: '#111827', color: '#fff' });
+                } else if (res.status === 'SUCCESS') {
+                    participantData.steal_used = true;
+                    participantData.score = (participantData.score || 0) + Number(res.stolen || 0);
+                    refreshPowerupDock();
+                    Swal.fire({ icon: 'success', title: `🃏 ขโมยสำเร็จ +${res.stolen} คะแนน!`, text: `ดึงคะแนนจาก ${targetName} มาเรียบร้อย`, timer: 1800, showConfirmButton: false, background: '#111827', color: '#fff' });
+                }
+            } else if (skillType === 'FLIP') {
+                const charges = Number(participantData.flip_charges || 0);
+                if (charges <= 0) return;
+
+                // เช็กเป้าหมายว่ามีโล่ไหม
+                const { data: targetObj } = await db.from('live_participants').select('has_shield, protected_question_id').eq('id', targetId).single();
+                if (targetObj && sessionData.current_question_id && targetObj.protected_question_id === sessionData.current_question_id) {
+                    Swal.fire({ icon: 'info', title: 'เป้าหมายติดเกราะกันรุมในข้อนี้', timer: 1500, showConfirmButton: false, background: '#111827', color: '#fff' });
+                    return;
+                }
+
+                participantData.flip_charges = charges - 1;
+                await db.from('live_participants').update({ flip_charges: participantData.flip_charges }).eq('id', participantData.id);
+                refreshPowerupDock();
+
+                if (targetObj && targetObj.has_shield) {
+                    await db.from('live_participants').update({ has_shield: false, protected_question_id: sessionData.current_question_id || null }).eq('id', targetId);
+                    await db.from('live_powerups').insert([{
+                        session_id: sessionData.id,
+                        question_id: sessionData.current_question_id || null,
+                        actor_id: participantData.id,
+                        actor_name: participantData.nickname,
+                        target_id: targetId,
+                        target_name: targetName,
+                        powerup_type: 'BLOCKED_FLIP',
+                        amount: 0
+                    }]);
+                    Swal.fire({ icon: 'warning', title: '🛡️ ติดโล่ป้องกัน!', text: `${targetName} ใช้โล่ป้องกันคลื่นกลับหัวได้!`, timer: 1800, showConfirmButton: false, background: '#111827', color: '#fff' });
+                } else {
+                    await db.from('live_participants').update({ protected_question_id: sessionData.current_question_id || null }).eq('id', targetId);
+                    await db.from('live_powerups').insert([{
+                        session_id: sessionData.id,
+                        question_id: sessionData.current_question_id || null,
+                        actor_id: participantData.id,
+                        actor_name: participantData.nickname,
+                        target_id: targetId,
+                        target_name: targetName,
+                        powerup_type: 'FLIP',
+                        amount: 6
+                    }]);
+                    Swal.fire({ icon: 'success', title: `🌀 ปล่อยคลื่นกลับหัวใส่ ${targetName}!`, timer: 1500, showConfirmButton: false, background: '#111827', color: '#fff' });
+                }
+            }
+        }
+
+        function triggerFlipEffectOnMyScreen(attackerName) {
+            clearInterval(flipTimerInterval);
+            const mainEl = document.getElementById('arenaMainContainer');
+            const banner = document.getElementById('flipWarningBanner');
+            document.getElementById('flipAttackerName').textContent = attackerName;
+            banner.classList.remove('hidden');
+            mainEl.classList.remove('normal-arena');
+            mainEl.classList.add('flipped-arena');
+
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+            let secLeft = 6;
+            document.getElementById('flipCountdown').textContent = secLeft;
+            flipTimerInterval = setInterval(() => {
+                secLeft--;
+                document.getElementById('flipCountdown').textContent = secLeft;
+                if (secLeft <= 0) {
+                    clearInterval(flipTimerInterval);
+                    banner.classList.add('hidden');
+                    mainEl.classList.remove('flipped-arena');
+                    mainEl.classList.add('normal-arena');
+                }
+            }, 1000);
+        }
+
+        function handleKickedOut() {
+            if (sessionData) localStorage.removeItem(`pulse_part_${sessionData.id}`);
             localStorage.removeItem('pulse_active_room');
             localStorage.removeItem('pulse_active_nick');
 
@@ -294,16 +581,11 @@
             clearInterval(timerInterval);
             clearInterval(fallbackPollInterval);
             document.getElementById('studentHeaderInfo').classList.add('hidden');
+            document.getElementById('powerupDock').classList.add('hidden');
             document.getElementById('btnOpenAdminLogin').classList.remove('hidden');
             document.getElementById('syncIndicator').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> พร้อมเชื่อมต่อ`;
             showSection('viewJoin');
-            Swal.fire({
-                icon: 'warning',
-                title: 'คุณถูกนำออกจากห้อง',
-                text: 'ผู้ควบคุมห้องได้ลบชื่อของคุณออกจากรายการผู้เข้าร่วม',
-                background: '#111827',
-                color: '#fff'
-            });
+            Swal.fire({ icon: 'warning', title: 'คุณถูกนำออกจากห้อง', background: '#111827', color: '#fff' });
         }
 
         async function joinSession(isSilentReconnect = false) {
@@ -311,9 +593,7 @@
             const nickname = document.getElementById('inputNickname').value.trim();
 
             if (!roomCode || !nickname) {
-                if (!isSilentReconnect) {
-                    Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูลให้ครบ', background: '#111827', color: '#fff' });
-                }
+                if (!isSilentReconnect) Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูลให้ครบ', background: '#111827', color: '#fff' });
                 return;
             }
 
@@ -325,9 +605,7 @@
             if (error || !sess) {
                 localStorage.removeItem('pulse_active_room');
                 localStorage.removeItem('pulse_active_nick');
-                if (!isSilentReconnect) {
-                    Swal.fire({ icon: 'error', title: 'ไม่พบรหัสห้องนี้', background: '#111827', color: '#fff' });
-                }
+                if (!isSilentReconnect) Swal.fire({ icon: 'error', title: 'ไม่พบรหัสห้องนี้', background: '#111827', color: '#fff' });
                 return;
             }
 
@@ -355,18 +633,14 @@
                 if (sess.is_locked) {
                     localStorage.removeItem('pulse_active_room');
                     localStorage.removeItem('pulse_active_nick');
-                    if (!isSilentReconnect) {
-                        Swal.fire({ icon: 'lock', title: 'ห้องนี้ถูกล็อกแล้ว', text: 'ผู้ควบคุมห้องปิดรับผู้เข้าร่วมใหม่ชั่วคราว', background: '#111827', color: '#fff' });
-                    }
+                    if (!isSilentReconnect) Swal.fire({ icon: 'lock', title: 'ห้องนี้ถูกล็อกแล้ว', background: '#111827', color: '#fff' });
                     return;
                 }
                 const { data: newPart, error: pErr } = await db.from('live_participants')
-                    .insert([{ session_id: sess.id, nickname, score: 0 }])
+                    .insert([{ session_id: sess.id, nickname, score: 0, streak: 0, steal_used: false, double_used: false, flip_charges: 0, has_shield: false }])
                     .select().single();
                 if (pErr) {
-                    if (!isSilentReconnect) {
-                        Swal.fire({ icon: 'error', title: 'เข้าห้องไม่สำเร็จ', text: pErr.message, background: '#111827', color: '#fff' });
-                    }
+                    if (!isSilentReconnect) Swal.fire({ icon: 'error', title: 'เข้าห้องไม่สำเร็จ', text: pErr.message, background: '#111827', color: '#fff' });
                     return;
                 }
                 part = newPart;
@@ -382,11 +656,11 @@
             document.getElementById('btnOpenAdminLogin').classList.add('hidden');
             document.getElementById('studentHeaderInfo').classList.remove('hidden');
             document.getElementById('hdrName').textContent = part.nickname;
-            document.getElementById('hdrScore').textContent = part.score || 0;
             document.getElementById('waitRoomBadge').textContent = sess.room_code;
             document.getElementById('waitingTitle').textContent = sess.title;
             document.getElementById('syncIndicator').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> ออนไลน์ (${sess.room_code})`;
 
+            refreshPowerupDock();
             if (!isSilentReconnect) Swal.close();
             subscribeRealtimeAndFallback();
             await syncSessionState(sess);
@@ -396,14 +670,43 @@
             db.channel(`room_${sessionData.id}_${participantData.id}`)
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionData.id}` }, async (payload) => {
                     sessionData = payload.new;
+                    refreshPowerupDock();
                     await syncSessionState(sessionData);
                 })
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_participants', filter: `id=eq.${participantData.id}` }, (payload) => {
                     participantData = payload.new;
-                    document.getElementById('hdrScore').textContent = participantData.score || 0;
+                    refreshPowerupDock();
                 })
                 .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'live_participants', filter: `id=eq.${participantData.id}` }, () => {
                     handleKickedOut();
+                })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_powerups', filter: `target_id=eq.${participantData.id}` }, (payload) => {
+                    const ev = payload.new;
+                    if (ev.powerup_type === 'FLIP') {
+                        triggerFlipEffectOnMyScreen(ev.actor_name);
+                    } else if (ev.powerup_type === 'STEAL') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top',
+                            icon: 'warning',
+                            title: `🃏 ${ev.actor_name} ขโมยคะแนนคุณไป ${ev.amount} แต้ม!`,
+                            timer: 3000,
+                            showConfirmButton: false,
+                            background: '#111827',
+                            color: '#fff'
+                        });
+                    } else if (ev.powerup_type === 'BLOCKED_STEAL' || ev.powerup_type === 'BLOCKED_FLIP') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top',
+                            icon: 'info',
+                            title: `🛡️ โล่ของคุณป้องกันการโจมตีจาก ${ev.actor_name} ได้!`,
+                            timer: 3000,
+                            showConfirmButton: false,
+                            background: '#111827',
+                            color: '#fff'
+                        });
+                    }
                 })
                 .subscribe();
 
@@ -411,16 +714,18 @@
             fallbackPollInterval = setInterval(async () => {
                 if (!sessionData || !participantData) return;
 
-                const { data: stillHere } = await db.from('live_participants').select('id, score').eq('id', participantData.id).single();
-                if (!stillHere) {
+                const { data: freshPart } = await db.from('live_participants').select('*').eq('id', participantData.id).single();
+                if (!freshPart) {
                     handleKickedOut();
                     return;
                 }
-                document.getElementById('hdrScore').textContent = stillHere.score || 0;
+                participantData = freshPart;
+                refreshPowerupDock();
 
                 const { data: freshSess } = await db.from('live_sessions').select('*').eq('id', sessionData.id).single();
-                if (freshSess && (freshSess.status !== sessionData.status || freshSess.current_question_id !== sessionData.current_question_id || freshSess.time_limit !== sessionData.time_limit)) {
+                if (freshSess && (freshSess.status !== sessionData.status || freshSess.current_question_id !== sessionData.current_question_id || freshSess.time_limit !== sessionData.time_limit || freshSess.enable_powerups !== sessionData.enable_powerups)) {
                     sessionData = freshSess;
+                    refreshPowerupDock();
                     await syncSessionState(sessionData);
                 }
             }, 3500);
@@ -430,6 +735,8 @@
             clearInterval(timerInterval);
 
             if (sess.status === 'LOBBY' || sess.status === 'LEADERBOARD' || sess.status === 'FINISHED') {
+                isDoubleArmedThisQuestion = false;
+                document.getElementById('doubleActiveBanner').classList.add('hidden');
                 document.getElementById('waitingTitle').textContent = sess.status === 'FINISHED'
                     ? 'จบกิจกรรมแล้ว ขอบคุณที่ร่วมสนุก!'
                     : (sess.status === 'LEADERBOARD' ? 'กำลังประกาศอันดับคะแนนบนจอหลัก...' : sess.title);
@@ -447,7 +754,10 @@
                 if (isNewQuestion) {
                     hasSubmittedCurrent = false;
                     lastSubmittedResponse = null;
+                    isDoubleArmedThisQuestion = false;
+                    document.getElementById('doubleActiveBanner').classList.add('hidden');
                     questionStartLocal = Date.now();
+                    refreshPowerupDock();
 
                     const { data: existingResp } = await db.from('live_responses')
                         .select('*')
@@ -647,6 +957,11 @@
                 }
             }
 
+            // คูณสองคะแนนถ้าเปิดใช้สกิล x2 Boost
+            if (isDoubleArmedThisQuestion && pointsEarned > 0) {
+                pointsEarned *= 2;
+            }
+
             hasSubmittedCurrent = true;
             document.getElementById('btnSubmitAnswer').classList.add('hidden');
             document.getElementById('answerSubmittedBanner').classList.remove('hidden');
@@ -663,8 +978,8 @@
 
             if (!error && updatedTotal !== null) {
                 participantData.score = updatedTotal;
-                document.getElementById('hdrScore').textContent = updatedTotal;
                 lastSubmittedResponse = { is_correct: isCorrect, points_earned: pointsEarned };
+                refreshPowerupDock();
             }
         }
 
@@ -681,10 +996,49 @@
                 lastSubmittedResponse = data;
             }
 
+            // คำนวณ Streak และแจกรางวัลสกิลอัตโนมัติ (ครั้งเดียวต่อข้อ)
+            let streakBonusMsg = '';
+            if (!isPoll && lastProcessedStreakQId !== q.id) {
+                lastProcessedStreakQId = q.id;
+                const gotIt = Boolean(lastSubmittedResponse?.is_correct);
+                if (gotIt) {
+                    const nextStreak = Number(participantData.streak || 0) + 1;
+                    let nextFlip = Number(participantData.flip_charges || 0);
+                    let nextShield = Boolean(participantData.has_shield);
+
+                    if (nextStreak === 2) {
+                        nextFlip += 1;
+                        streakBonusMsg = '🌀 Streak 2 ข้อ! ปลดล็อกสกิล "กลับหัวจอ" +1';
+                    } else if (nextStreak === 3) {
+                        nextShield = true;
+                        streakBonusMsg = '🛡️ Streak 3 ข้อ! ได้รับ "โล่ป้องกัน" อัตโนมัติ';
+                    } else if (nextStreak > 3 && nextStreak % 2 === 0) {
+                        nextFlip += 1;
+                        streakBonusMsg = `🔥 Streak ${nextStreak} ข้อ! รับสกิล "กลับหัวจอ" เพิ่ม +1`;
+                    }
+
+                    participantData.streak = nextStreak;
+                    participantData.flip_charges = nextFlip;
+                    participantData.has_shield = nextShield;
+                    await db.from('live_participants').update({
+                        streak: nextStreak,
+                        flip_charges: nextFlip,
+                        has_shield: nextShield
+                    }).eq('id', participantData.id);
+                } else {
+                    participantData.streak = 0;
+                    await db.from('live_participants').update({ streak: 0 }).eq('id', participantData.id);
+                }
+                refreshPowerupDock();
+            }
+
             const iconEl = document.getElementById('revealIcon');
             const titleEl = document.getElementById('revealTitle');
             const ptsEl = document.getElementById('revealPointsBox');
+            const streakEl = document.getElementById('revealStreakNote');
             const correctBox = document.getElementById('revealCorrectBox');
+
+            streakEl.textContent = streakBonusMsg;
 
             if (isPoll) {
                 iconEl.innerHTML = '📊';
