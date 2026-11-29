@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PULSE STUDIO // Deck & Question Builder</title>
+    <title>PULSE STUDIO // Question Builder</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -38,38 +38,22 @@
     <!-- Top Studio Bar -->
     <nav class="border-b border-white/10 bg-slate-950/80 backdrop-blur-xl px-5 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
         <div class="flex items-center gap-3">
-            <a href="index.html" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition-all" title="กลับหน้าแรก">
-                <i class="fas fa-home text-sm"></i>
+            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition-all">
+                <i class="fas fa-th-large mr-1.5 text-sky-400"></i> คลังข้อสอบ (Admin)
             </a>
             <div>
-                <h1 class="font-display font-extrabold text-base text-white tracking-tight">PULSE QUESTION STUDIO</h1>
-                <p id="userEmailLabel" class="text-[11px] text-sky-400">กำลังตรวจสอบสิทธิ์...</p>
+                <h1 class="font-display font-extrabold text-base text-white tracking-tight">QUESTION STUDIO</h1>
+                <p id="userEmailLabel" class="text-[11px] text-sky-400">กำลังโหลด...</p>
             </div>
         </div>
 
-        <!-- Deck Selector & Primary Actions -->
         <div class="flex items-center gap-2.5 flex-wrap">
-            <div class="flex items-center bg-slate-900 border border-white/15 rounded-xl p-1">
-                <select id="deckDropdown" onchange="selectDeck(this.value)" class="bg-transparent text-xs font-bold text-white px-3 py-1.5 outline-none max-w-[230px]">
-                    <option value="">กำลังโหลดชุดข้อสอบ...</option>
-                </select>
-                <button onclick="createNewDeckModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 text-indigo-300 hover:text-white text-xs font-bold transition-all" title="สร้างชุดข้อสอบใหม่">
-                    <i class="fas fa-folder-plus mr-1"></i> ชุดใหม่
-                </button>
-                <button onclick="renameCurrentDeckModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-slate-300 text-xs transition-all" title="เปลี่ยนชื่อชุดข้อสอบ">
-                    <i class="fas fa-pen"></i>
-                </button>
-                <button onclick="deleteCurrentDeck()" class="px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 text-xs transition-all" title="ลบชุดข้อสอบนี้">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
+            <select id="deckDropdown" onchange="selectDeck(this.value)" class="px-3.5 py-2 bg-slate-900 border border-white/15 rounded-xl text-xs font-bold text-white outline-none max-w-[240px]">
+                <option value="">กำลังโหลดชุดข้อสอบ...</option>
+            </select>
 
-            <button onclick="launchLiveSession()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all">
-                <i class="fas fa-broadcast-tower mr-1.5"></i> เปิดนำเสนอสด (Go Live)
-            </button>
-
-            <button onclick="logoutStudio()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-bold transition-all">
-                <i class="fas fa-sign-out-alt"></i>
+            <button onclick="launchPresenterPage()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-xs shadow-lg transition-all">
+                <i class="fas fa-tv mr-1.5"></i> เปิดหน้า Presenter
             </button>
         </div>
     </nav>
@@ -77,7 +61,7 @@
     <!-- 3-Column Split Workspace -->
     <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
 
-        <!-- Column 1: Question List in Active Deck -->
+        <!-- Column 1: Question List -->
         <aside class="lg:col-span-3 glass-panel rounded-3xl p-4 flex flex-col justify-between max-h-[calc(100vh-92px)]">
             <div class="space-y-3 overflow-y-auto pr-1">
                 <div class="flex justify-between items-center">
@@ -90,11 +74,11 @@
             </div>
             <div class="pt-3 border-t border-white/10 text-[11px] text-slate-400 flex justify-between">
                 <span>คลิกที่ข้อเพื่อแก้ไข</span>
-                <span class="text-emerald-400">Auto-Sync DB</span>
+                <span class="text-emerald-400">Supabase Sync</span>
             </div>
         </aside>
 
-        <!-- Column 2: Full-Height Question Editor Form -->
+        <!-- Column 2: Question Editor Form -->
         <main class="lg:col-span-5 glass-panel rounded-3xl p-5 flex flex-col justify-between max-h-[calc(100vh-92px)] overflow-y-auto space-y-4">
             <div class="space-y-4">
                 <div class="flex justify-between items-center border-b border-white/10 pb-3">
@@ -102,7 +86,6 @@
                     <span id="editingBadge" class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 text-xs font-semibold">NEW</span>
                 </div>
 
-                <!-- Type, Time, Points -->
                 <div class="grid grid-cols-3 gap-2.5">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-400 mb-1">ประเภทโจทย์</label>
@@ -124,7 +107,6 @@
                     </div>
                 </div>
 
-                <!-- Question Text + Quick Markdown Toolbar -->
                 <div class="space-y-1.5">
                     <div class="flex justify-between items-center flex-wrap gap-1">
                         <label class="text-xs font-semibold text-slate-300">โจทย์คำถาม (Markdown / สูตรคณิตศาสตร์)</label>
@@ -137,7 +119,6 @@
                     <textarea id="edQText" rows="4" oninput="refreshMobilePreview()" class="w-full px-3.5 py-2.5 bg-slate-950 border border-white/15 focus:border-sky-400 rounded-2xl text-xs text-white leading-relaxed outline-none" placeholder="พิมพ์คำถามที่นี่..."></textarea>
                 </div>
 
-                <!-- Dynamic Config Sections -->
                 <div id="secMC" class="space-y-2 p-3.5 rounded-2xl bg-slate-950/60 border border-white/10">
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-bold text-sky-300">ตัวเลือก <span id="mcHintText" class="text-emerald-400 font-normal">(ติ๊กวงกลมหน้าข้อที่ถูก)</span></span>
@@ -164,16 +145,14 @@
                     <input type="text" id="edFbUnit" oninput="refreshMobilePreview()" class="w-full px-3 py-2 bg-slate-900 border border-white/15 rounded-xl text-xs text-sky-300" placeholder="หน่วยด้านหลังช่องตอบ (ถ้ามี) เช่น m/s">
                 </div>
 
-                <!-- Explanation -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-400 mb-1">คำอธิบายเฉลย (แสดงหลังหมดเวลา)</label>
                     <textarea id="edExplanation" rows="2" class="w-full px-3.5 py-2 bg-slate-950 border border-white/15 rounded-xl text-xs text-white outline-none" placeholder="อธิบายเหตุผลสั้นๆ..."></textarea>
                 </div>
             </div>
 
-            <!-- Save Action Bar -->
             <div class="pt-3 border-t border-white/10 flex gap-2.5">
-                <button onclick="saveCurrentQuestion()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20 transition-all">
+                <button onclick="saveCurrentQuestion()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition-all">
                     <i class="fas fa-save mr-1.5"></i> บันทึกคำถามข้อนี้
                 </button>
                 <button id="btnDeleteCurrentQ" onclick="deleteEditingQuestion()" class="hidden px-4 py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white font-bold text-xs transition-all">
@@ -182,7 +161,7 @@
             </div>
         </main>
 
-        <!-- Column 3: Live Mobile Student Preview -->
+        <!-- Column 3: Live Mobile Preview -->
         <section class="lg:col-span-4 flex flex-col items-center justify-center">
             <div class="w-full max-w-[360px] rounded-[2.5rem] border-[6px] border-slate-800 bg-[#090d16] p-4 shadow-2xl space-y-3 h-[calc(100vh-110px)] overflow-y-auto">
                 <div class="flex justify-between items-center text-[10px] text-slate-400 px-2">
@@ -246,17 +225,8 @@
             startNewQuestion();
         }
 
-        async function logoutStudio() {
-            await db.auth.signOut();
-            window.location.replace('index.html');
-        }
-
         async function loadDecks() {
-            const { data, error } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
-            if (error) {
-                Swal.fire({ icon: 'error', title: 'โหลดชุดข้อสอบไม่สำเร็จ', text: error.message, background: '#111827', color: '#fff' });
-                return;
-            }
+            const { data } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
             decksList = data || [];
 
             if (decksList.length === 0) {
@@ -277,70 +247,6 @@
             activeDeckId = deckId;
             await loadQuestions();
             startNewQuestion();
-        }
-
-        async function createNewDeckModal() {
-            const { value: title } = await Swal.fire({
-                title: 'สร้างชุดข้อสอบใหม่',
-                input: 'text',
-                inputLabel: 'ชื่อชุดข้อสอบ / งานนำเสนอ',
-                inputPlaceholder: 'เช่น วิทยาการคำนวณ ม.4 หรือ Workshop AI',
-                background: '#111827',
-                color: '#fff',
-                showCancelButton: true,
-                confirmButtonText: 'สร้างชุดข้อสอบ'
-            });
-            if (title && title.trim()) {
-                const { data: created, error } = await db.from('live_decks').insert([{ title: title.trim(), created_by: currentUser.email }]).select().single();
-                if (error) {
-                    Swal.fire({ icon: 'error', title: 'สร้างไม่สำเร็จ', text: error.message, background: '#111827', color: '#fff' });
-                    return;
-                }
-                activeDeckId = created.id;
-                await loadDecks();
-                startNewQuestion();
-            }
-        }
-
-        async function renameCurrentDeckModal() {
-            const deck = decksList.find(d => d.id === activeDeckId);
-            if (!deck) return;
-            const { value: newTitle } = await Swal.fire({
-                title: 'เปลี่ยนชื่อชุดข้อสอบ',
-                input: 'text',
-                inputValue: deck.title,
-                background: '#111827',
-                color: '#fff',
-                showCancelButton: true,
-                confirmButtonText: 'บันทึก'
-            });
-            if (newTitle && newTitle.trim()) {
-                await db.from('live_decks').update({ title: newTitle.trim() }).eq('id', activeDeckId);
-                await loadDecks();
-            }
-        }
-
-        async function deleteCurrentDeck() {
-            if (decksList.length <= 1) {
-                Swal.fire({ icon: 'info', title: 'ไม่สามารถลบได้', text: 'ต้องเหลือชุดข้อสอบอย่างน้อย 1 ชุด', background: '#111827', color: '#fff' });
-                return;
-            }
-            const res = await Swal.fire({
-                title: 'ลบชุดข้อสอบนี้?',
-                text: 'คำถามทั้งหมดในชุดนี้จะถูกลบออกด้วย',
-                icon: 'warning',
-                background: '#111827',
-                color: '#fff',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                confirmButtonText: 'ยืนยันลบ'
-            });
-            if (res.isConfirmed) {
-                await db.from('live_decks').delete().eq('id', activeDeckId);
-                activeDeckId = null;
-                await loadDecks();
-                startNewQuestion();
-            }
         }
 
         async function loadQuestions() {
@@ -631,7 +537,7 @@
             startNewQuestion();
         }
 
-        async function launchLiveSession() {
+        async function launchPresenterPage() {
             const deck = decksList.find(d => d.id === activeDeckId);
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -649,7 +555,7 @@
                 return;
             }
 
-            window.location.href = `live.html?session_id=${newSess.id}&deck_id=${activeDeckId}`;
+            window.location.href = `presenter.html?session_id=${newSess.id}&deck_id=${activeDeckId}`;
         }
 
         initStudio();
