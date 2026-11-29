@@ -473,7 +473,7 @@
             });
         }
 
-        async function confirmUseTargetSkill(skillType, targetId, targetName) {
+async function confirmUseTargetSkill(skillType, targetId, targetName) {
             Swal.close();
             if (skillType === 'STEAL') {
                 const { data: res, error } = await db.rpc('execute_steal_powerup', {
@@ -493,18 +493,32 @@
                 } else if (res.status === 'BLOCKED') {
                     participantData.steal_used = true;
                     refreshPowerupDock();
-                    Swal.fire({ icon: 'warning', title: '🛡️ ติดโล่ป้องกัน!', text: `${targetName} มีโล่ป้องกันจึงบล็อกการ Steal ของคุณได้!`, background: '#111827', color: '#fff' });
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '🛡️ ติดโล่ป้องกัน!',
+                        text: `${targetName} มีโล่ป้องกันจึงบล็อกการ Steal ของคุณได้!`,
+                        background: '#111827',
+                        color: '#fff'
+                    });
                 } else if (res.status === 'SUCCESS') {
                     participantData.steal_used = true;
                     participantData.score = (participantData.score || 0) + Number(res.stolen || 0);
                     refreshPowerupDock();
-                    Swal.fire({ icon: 'success', title: `🃏 ขโมยสำเร็จ +${res.stolen} คะแนน!`, text: `ดึงคะแนนจาก ${targetName} มาเรียบร้อย`, timer: 1800, showConfirmButton: false, background: '#111827', color: '#fff' });
+                    Swal.fire({
+                        icon: 'success',
+                        title: `🃏 สุ่มได้เรต ${res.percent}%! (+${res.stolen} คะแนน)`,
+                        text: `ดึงคะแนนจาก ${targetName} มาเรียบร้อย`,
+                        timer: 2000,
+                        showConfirmButton: false,
+                        background: '#111827',
+                        color: '#fff'
+                    });
                 }
             } else if (skillType === 'FLIP') {
                 const charges = Number(participantData.flip_charges || 0);
                 if (charges <= 0) return;
 
-                // เช็กเป้าหมายว่ามีโล่ไหม
+                // เช็กเป้าหมายว่ามีโล่หรือติดเกราะกันรุมไหม
                 const { data: targetObj } = await db.from('live_participants').select('has_shield, protected_question_id').eq('id', targetId).single();
                 if (targetObj && sessionData.current_question_id && targetObj.protected_question_id === sessionData.current_question_id) {
                     Swal.fire({ icon: 'info', title: 'เป้าหมายติดเกราะกันรุมในข้อนี้', timer: 1500, showConfirmButton: false, background: '#111827', color: '#fff' });
@@ -527,7 +541,15 @@
                         powerup_type: 'BLOCKED_FLIP',
                         amount: 0
                     }]);
-                    Swal.fire({ icon: 'warning', title: '🛡️ ติดโล่ป้องกัน!', text: `${targetName} ใช้โล่ป้องกันคลื่นกลับหัวได้!`, timer: 1800, showConfirmButton: false, background: '#111827', color: '#fff' });
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '🛡️ ติดโล่ป้องกัน!',
+                        text: `${targetName} ใช้โล่ป้องกันคลื่นกลับหัวได้!`,
+                        timer: 1800,
+                        showConfirmButton: false,
+                        background: '#111827',
+                        color: '#fff'
+                    });
                 } else {
                     await db.from('live_participants').update({ protected_question_id: sessionData.current_question_id || null }).eq('id', targetId);
                     await db.from('live_powerups').insert([{
@@ -540,11 +562,17 @@
                         powerup_type: 'FLIP',
                         amount: 6
                     }]);
-                    Swal.fire({ icon: 'success', title: `🌀 ปล่อยคลื่นกลับหัวใส่ ${targetName}!`, timer: 1500, showConfirmButton: false, background: '#111827', color: '#fff' });
+                    Swal.fire({
+                        icon: 'success',
+                        title: `🌀 ปล่อยคลื่นกลับหัวใส่ ${targetName}!`,
+                        timer: 1500,
+                        showConfirmButton: false,
+                        background: '#111827',
+                        color: '#fff'
+                    });
                 }
             }
         }
-
         function triggerFlipEffectOnMyScreen(attackerName) {
             clearInterval(flipTimerInterval);
             const mainEl = document.getElementById('arenaMainContainer');
