@@ -58,7 +58,7 @@
         </div>
 
         <div id="studentHeaderInfo" class="hidden flex items-center gap-2">
-            <span id="hdrName" class="text-xs font-semibold text-slate-200 truncate max-w-[95px]">-</span>
+            <span id="hdrName" class="text-xs font-semibold text-slate-200 truncate max-w-[110px]">-</span>
             <span class="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 font-display font-bold text-xs">
                 <i class="fas fa-star text-[10px] mr-1"></i><span id="hdrScore">0</span>
             </span>
@@ -74,7 +74,7 @@
         <section id="viewJoin" class="glass-panel p-7 rounded-3xl space-y-6">
             <div class="text-center space-y-2">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 text-xs font-semibold">
-                    Interactive Live Quiz
+                    Interactive Live Arena
                 </span>
                 <h1 class="font-display text-3xl font-extrabold text-white tracking-tight">เข้าร่วมตอบคำถาม</h1>
                 <p class="text-xs text-slate-400">กรอกรหัสห้อง 6 หลักที่แสดงบนหน้าจอหลักเพื่อเริ่มต้น</p>
@@ -95,7 +95,7 @@
             </div>
         </section>
 
-        <!-- 2. WAITING -->
+        <!-- 2. WAITING (ไม่มีปุ่มออกจากห้อง) -->
         <section id="viewWaiting" class="hidden glass-panel p-8 rounded-3xl text-center space-y-6">
             <div class="relative w-24 h-24 mx-auto">
                 <div class="absolute inset-0 rounded-full bg-sky-400/20 animate-ping"></div>
@@ -106,15 +106,12 @@
             <div class="space-y-2">
                 <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">เชื่อมต่อสำเร็จแล้ว</span>
                 <h2 id="waitingTitle" class="text-xl font-bold text-white pt-1">กำลังรอวิทยากรเริ่มคำถาม...</h2>
-                <p class="text-xs text-slate-400 leading-relaxed">ติดตามเนื้อหาบนสไลด์หลักได้เลย<br>เมื่อมีคำถามใหม่ หน้าจอนี้จะเปลี่ยนให้อัตโนมัติ</p>
+                <p class="text-xs text-slate-400 leading-relaxed">ติดตามเนื้อหาบนหน้าจอหลักได้เลย<br>เมื่อมีคำถามใหม่ หน้าจอนี้จะเปลี่ยนให้อัตโนมัติ</p>
             </div>
-            <div class="pt-2 flex justify-center items-center gap-2.5">
-                <span class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+            <div class="pt-2 flex justify-center">
+                <span class="px-4 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
                     ห้อง: <strong id="waitRoomBadge" class="text-amber-300 font-display">-</strong>
                 </span>
-                <button onclick="leaveRoom()" class="px-3.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold">
-                    ออกจากห้อง
-                </button>
             </div>
         </section>
 
@@ -161,7 +158,7 @@
         </section>
     </main>
 
-    <footer class="text-center py-3 text-[11px] text-slate-500">Pulse Interactive Classroom</footer>
+    <footer class="text-center py-3 text-[11px] text-slate-500">Pulse Interactive Arena</footer>
 
     <script>
         const SUPABASE_URL = 'https://jxjtaothbnptpfmxuvxb.supabase.co';
@@ -272,7 +269,10 @@
             });
         }
 
-        function leaveRoom() {
+        function handleKickedOut() {
+            if (sessionData) {
+                localStorage.removeItem(`pulse_part_${sessionData.id}`);
+            }
             sessionData = null;
             participantData = null;
             currentQuestion = null;
@@ -280,7 +280,15 @@
             clearInterval(fallbackPollInterval);
             document.getElementById('studentHeaderInfo').classList.add('hidden');
             document.getElementById('btnOpenAdminLogin').classList.remove('hidden');
+            document.getElementById('syncIndicator').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> พร้อมเชื่อมต่อ`;
             showSection('viewJoin');
+            Swal.fire({
+                icon: 'warning',
+                title: 'คุณถูกนำออกจากห้อง',
+                text: 'ผู้ควบคุมห้องได้ลบชื่อของคุณออกจากรายการผู้เข้าร่วม',
+                background: '#111827',
+                color: '#fff'
+            });
         }
 
         async function joinSession() {
@@ -312,10 +320,16 @@
                         await db.from('live_participants').update({ nickname }).eq('id', part.id);
                         part.nickname = nickname;
                     }
+                } else {
+                    localStorage.removeItem(storageKey);
                 }
             }
 
             if (!part) {
+                if (sess.is_locked) {
+                    Swal.fire({ icon: 'lock', title: 'ห้องนี้ถูกล็อกแล้ว', text: 'ผู้ควบคุมห้องปิดรับผู้เข้าร่วมใหม่ชั่วคราว', background: '#111827', color: '#fff' });
+                    return;
+                }
                 const { data: newPart, error: pErr } = await db.from('live_participants')
                     .insert([{ session_id: sess.id, nickname, score: 0 }])
                     .select().single();
@@ -344,7 +358,7 @@
         }
 
         function subscribeRealtimeAndFallback() {
-            db.channel(`room_${sessionData.id}`)
+            db.channel(`room_${sessionData.id}_${participantData.id}`)
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionData.id}` }, async (payload) => {
                     sessionData = payload.new;
                     await syncSessionState(sessionData);
@@ -353,11 +367,23 @@
                     participantData = payload.new;
                     document.getElementById('hdrScore').textContent = participantData.score || 0;
                 })
+                .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'live_participants', filter: `id=eq.${participantData.id}` }, () => {
+                    handleKickedOut();
+                })
                 .subscribe();
 
             clearInterval(fallbackPollInterval);
             fallbackPollInterval = setInterval(async () => {
-                if (!sessionData) return;
+                if (!sessionData || !participantData) return;
+
+                // Check if kicked
+                const { data: stillHere } = await db.from('live_participants').select('id, score').eq('id', participantData.id).single();
+                if (!stillHere) {
+                    handleKickedOut();
+                    return;
+                }
+                document.getElementById('hdrScore').textContent = stillHere.score || 0;
+
                 const { data: freshSess } = await db.from('live_sessions').select('*').eq('id', sessionData.id).single();
                 if (freshSess && (freshSess.status !== sessionData.status || freshSess.current_question_id !== sessionData.current_question_id || freshSess.time_limit !== sessionData.time_limit)) {
                     sessionData = freshSess;
