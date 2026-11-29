@@ -35,11 +35,10 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- Top Studio Bar -->
     <nav class="border-b border-white/10 bg-slate-950/80 backdrop-blur-xl px-5 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition-all">
-                <i class="fas fa-th-large mr-1.5 text-sky-400"></i> คลังข้อสอบ (Admin)
+                <i class="fas fa-th-large mr-1.5 text-sky-400"></i> กลับไป Admin Hub
             </a>
             <div>
                 <h1 class="font-display font-extrabold text-base text-white tracking-tight">QUESTION STUDIO</h1>
@@ -51,14 +50,9 @@
             <select id="deckDropdown" onchange="selectDeck(this.value)" class="px-3.5 py-2 bg-slate-900 border border-white/15 rounded-xl text-xs font-bold text-white outline-none max-w-[240px]">
                 <option value="">กำลังโหลดชุดข้อสอบ...</option>
             </select>
-
-            <button onclick="launchPresenterPage()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-xs shadow-lg transition-all">
-                <i class="fas fa-tv mr-1.5"></i> เปิดหน้า Presenter
-            </button>
         </div>
     </nav>
 
-    <!-- 3-Column Split Workspace -->
     <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
 
         <!-- Column 1: Question List -->
@@ -535,27 +529,6 @@
             await db.from('live_questions').delete().eq('id', editingQuestionId);
             await loadQuestions();
             startNewQuestion();
-        }
-
-        async function launchPresenterPage() {
-            const deck = decksList.find(d => d.id === activeDeckId);
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-
-            const { data: newSess, error } = await db.from('live_sessions').insert([{
-                title: deck?.title || 'Live Quiz Session',
-                room_code: code,
-                status: 'LOBBY',
-                active_deck_id: activeDeckId
-            }]).select().single();
-
-            if (error || !newSess) {
-                Swal.fire({ icon: 'error', title: 'เปิดห้องไม่สำเร็จ', text: error?.message, background: '#111827', color: '#fff' });
-                return;
-            }
-
-            window.location.href = `presenter.html?session_id=${newSess.id}&deck_id=${activeDeckId}`;
         }
 
         initStudio();
