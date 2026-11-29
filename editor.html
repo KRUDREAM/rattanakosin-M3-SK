@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CYBER-QUIZ // QUESTION EDITOR (MARKDOWN)</title>
+    <title>CYBER-QUIZ // MULTI-DECK QUESTION STUDIO</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -34,22 +34,52 @@
 </head>
 <body class="min-h-screen pb-20">
 
-    <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex justify-between items-center sticky top-0 z-40">
+    <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
         <div class="flex items-center gap-3">
-            <a id="backToPresenterBtn" href="presenter.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition-all">
-                <i class="fas fa-arrow-left mr-1"></i> กลับหน้าควบคุมสไลด์
+            <a id="backToPresenterBtn" href="presenter.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition-all">
+                <i class="fas fa-arrow-left mr-1"></i> นำเสนอชุดนี้
             </a>
             <div>
-                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MARKDOWN EDITOR</h1>
-                <p id="editorSessionName" class="text-xs text-slate-400">กำลังโหลด...</p>
+                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MULTI-DECK MANAGER</h1>
+                <p class="text-[11px] text-slate-400">จัดการคลังชุดคำถามแยกตามงานนำเสนอ (Markdown + Math + Interactive)</p>
             </div>
         </div>
         <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs shadow-lg">
-            <i class="fas fa-plus mr-1"></i> เพิ่มคำถามใหม่
+            <i class="fas fa-plus mr-1"></i> เพิ่มคำถามในชุดนี้
         </button>
     </nav>
 
-    <main class="max-w-5xl mx-auto p-5 space-y-4">
+    <main class="max-w-5xl mx-auto p-5 space-y-5">
+        
+        <!-- Deck Manager Header Card -->
+        <section class="cyber-card p-5 rounded-2xl border-l-4 border-l-purple-500 space-y-3">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div class="space-y-0.5">
+                    <div class="font-cyber text-xs font-bold text-purple-400">ACTIVE DECK // ชุดคำถามที่กำลังจัดการ</div>
+                    <p class="text-xs text-slate-400">เลือกชุดคำถามที่มีอยู่ หรือสร้างชุดใหม่สำหรับงานนำเสนอถัดไป</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="createNewDeckModal()" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-xs">
+                        <i class="fas fa-folder-plus mr-1"></i> สร้างชุดคำถามใหม่
+                    </button>
+                    <button onclick="renameCurrentDeckModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl font-bold text-xs">
+                        <i class="fas fa-pen mr-1"></i> เปลี่ยนชื่อชุด
+                    </button>
+                    <button onclick="deleteCurrentDeck()" class="px-3 py-1.5 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded-xl font-bold text-xs">
+                        <i class="fas fa-trash mr-1"></i> ลบชุดนี้
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <select id="editorDeckDropdown" onchange="selectDeck(this.value)" class="flex-1 px-4 py-2.5 bg-slate-950 border-2 border-purple-500/50 focus:border-purple-400 rounded-xl text-sm font-bold text-white outline-none">
+                    <option value="">กำลังโหลดชุดคำถาม...</option>
+                </select>
+                <span id="deckQuestionBadge" class="px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 font-cyber text-xs font-bold text-cyan-300 shrink-0">0 ข้อ</span>
+            </div>
+        </section>
+
+        <!-- Questions List -->
         <div id="questionsContainer" class="space-y-3"></div>
     </main>
 
@@ -59,7 +89,9 @@
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         const urlParams = new URLSearchParams(window.location.search);
-        let sessionId = urlParams.get('session_id');
+        const sessionId = urlParams.get('session_id');
+        let currentDeckId = urlParams.get('deck_id');
+        let decksList = [];
         let questionsList = [];
 
         function escapeHtml(str) {
@@ -86,29 +118,116 @@
         }
 
         async function initEditor() {
-            if (!sessionId) {
-                const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
-                if (latest && latest.length > 0) sessionId = latest[0].id;
-            }
-            document.getElementById('backToPresenterBtn').href = `presenter.html?session_id=${sessionId}`;
+            await loadDecks();
+        }
 
-            const { data: sess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
-            if (sess) {
-                document.getElementById('editorSessionName').textContent = `ห้อง: ${sess.title} (CODE: ${sess.room_code})`;
+        async function loadDecks() {
+            const { data } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
+            decksList = data || [];
+
+            if (decksList.length === 0) {
+                const { data: created } = await db.from('live_decks').insert([{ title: 'ชุดคำถามชุดที่ 1' }]).select().single();
+                if (created) decksList = [created];
             }
+
+            if (!currentDeckId || !decksList.some(d => d.id === currentDeckId)) {
+                currentDeckId = decksList[0].id;
+            }
+
+            const dropdown = document.getElementById('editorDeckDropdown');
+            dropdown.innerHTML = decksList.map(d => `
+                <option value="${d.id}" ${d.id === currentDeckId ? 'selected' : ''}>📂 ${escapeHtml(d.title)}</option>
+            `).join('');
+
+            updateNavLinks();
             await loadQuestions();
         }
 
+        function updateNavLinks() {
+            const backUrl = sessionId
+                ? `presenter.html?session_id=${sessionId}&deck_id=${currentDeckId}`
+                : `presenter.html?deck_id=${currentDeckId}`;
+            document.getElementById('backToPresenterBtn').href = backUrl;
+        }
+
+        async function selectDeck(deckId) {
+            currentDeckId = deckId;
+            updateNavLinks();
+            await loadQuestions();
+        }
+
+        async function createNewDeckModal() {
+            const { value: title } = await Swal.fire({
+                title: 'สร้างชุดคำถามใหม่',
+                input: 'text',
+                inputLabel: 'ชื่อชุดคำถาม / ชื่องานนำเสนอ',
+                inputPlaceholder: 'เช่น งานสัมมนา AI 2026 หรือ บทที่ 4 อัลกอริทึม',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'สร้างชุดคำถาม'
+            });
+            if (title && title.trim()) {
+                const { data: newDeck } = await db.from('live_decks').insert([{ title: title.trim() }]).select().single();
+                if (newDeck) {
+                    currentDeckId = newDeck.id;
+                    await loadDecks();
+                }
+            }
+        }
+
+        async function renameCurrentDeckModal() {
+            const currentDeck = decksList.find(d => d.id === currentDeckId);
+            if (!currentDeck) return;
+
+            const { value: newTitle } = await Swal.fire({
+                title: 'เปลี่ยนชื่อชุดคำถาม',
+                input: 'text',
+                inputValue: currentDeck.title,
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกชื่อใหม่'
+            });
+            if (newTitle && newTitle.trim()) {
+                await db.from('live_decks').update({ title: newTitle.trim() }).eq('id', currentDeckId);
+                await loadDecks();
+            }
+        }
+
+        async function deleteCurrentDeck() {
+            if (decksList.length <= 1) {
+                Swal.fire({ icon: 'info', title: 'ไม่สามารถลบได้', text: 'ต้องมีชุดคำถามอย่างน้อย 1 ชุดในระบบ', background: '#0c101d', color: '#fff' });
+                return;
+            }
+            const res = await Swal.fire({
+                title: 'ลบชุดคำถามนี้?',
+                text: 'คำถามทั้งหมดที่อยู่ในชุดนี้จะถูกลบออกด้วย',
+                icon: 'warning',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ยืนยันลบ'
+            });
+            if (res.isConfirmed) {
+                await db.from('live_decks').delete().eq('id', currentDeckId);
+                currentDeckId = null;
+                await loadDecks();
+            }
+        }
+
         async function loadQuestions() {
-            const { data } = await db.from('live_questions').select('*').eq('session_id', sessionId).order('order_index', { ascending: true });
+            const { data } = await db.from('live_questions').select('*').eq('deck_id', currentDeckId).order('order_index', { ascending: true });
             questionsList = data || [];
+            document.getElementById('deckQuestionBadge').textContent = `${questionsList.length} ข้อ`;
             renderQuestionsList();
         }
 
         function renderQuestionsList() {
             const container = document.getElementById('questionsContainer');
             if (questionsList.length === 0) {
-                container.innerHTML = `<div class="cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ยังไม่มีคำถาม กดปุ่ม <strong class="text-cyan-400">"+ เพิ่มคำถามใหม่"</strong> ด้านบนเพื่อเริ่มสร้างโจทย์</div>`;
+                container.innerHTML = `<div class="cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ชุดคำถามนี้ยังว่างอยู่ กดปุ่ม <strong class="text-cyan-400">"+ เพิ่มคำถามในชุดนี้"</strong> ด้านบนเพื่อเริ่มสร้างโจทย์</div>`;
                 return;
             }
 
@@ -162,7 +281,6 @@
             }).join('');
         }
 
-        // Helper functions for Modal
         window.switchEditorQType = function(type) {
             ['secMC', 'secMatching', 'secDropdown', 'secFillBlank'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
@@ -270,7 +388,6 @@
                             </div>
                         </div>
 
-                        <!-- Markdown Question Input -->
                         <div class="space-y-1.5">
                             <div class="flex justify-between items-center flex-wrap gap-1">
                                 <label class="font-bold text-cyan-300">เนื้อหาโจทย์ (รองรับ Markdown, ตาราง, สูตร $x^2$, รูปภาพ)</label>
@@ -284,7 +401,6 @@
                             <div id="edMdPreview" class="p-3 rounded-xl bg-slate-950 border border-cyan-500/30 prose prose-invert max-w-none text-xs max-h-40 overflow-y-auto">${renderMarkdown(existing?.question_text || '')}</div>
                         </div>
 
-                        <!-- 1. MC / Poll -->
                         <div id="secMC" class="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800">
                             <div class="flex justify-between items-center">
                                 <span class="font-bold text-cyan-400">รายการตัวเลือก <span id="mcCorrectNote" class="text-emerald-400">(ติ๊กวงกลมหน้าข้อที่เป็นเฉลย)</span></span>
@@ -293,7 +409,6 @@
                             <div id="mcOptionsBox" class="space-y-2"></div>
                         </div>
 
-                        <!-- 2. Matching -->
                         <div id="secMatching" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/60 border border-pink-500/30">
                             <div class="flex justify-between items-center">
                                 <span class="font-bold text-pink-400">กำหนดคู่ที่ถูกต้อง (ระบบจะสลับฝั่งขวาให้นักเรียนอัตโนมัติ)</span>
@@ -302,20 +417,17 @@
                             <div id="matchPairsBox" class="space-y-2"></div>
                         </div>
 
-                        <!-- 3. Dropdown -->
                         <div id="secDropdown" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 space-y-1">
                             <div class="font-bold"><i class="fas fa-info-circle mr-1"></i> วิธีสร้าง Dropdown ในช่องโจทย์ด้านบน:</div>
                             <p class="text-[11px]">พิมพ์ <code class="bg-slate-900 px-1.5 py-0.5 rounded text-yellow-300">[[คำตอบที่ถูก|ตัวลวง 1|ตัวลวง 2]]</code> แทรกในตำแหน่งที่ต้องการ (ตัวแรกสุดจะเป็นเฉลยเสมอ)</p>
                         </div>
 
-                        <!-- 4. Fill Blank -->
                         <div id="secFillBlank" class="hidden space-y-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40">
                             <label class="block font-bold text-emerald-300">คำตอบที่ยอมรับ (คั่นด้วยเครื่องหมายจุลภาค , หากถูกได้หลายคำ)</label>
                             <input type="text" id="edFbAnswers" value="${escapeHtml((cfg.accepted_answers || []).join(', '))}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold" placeholder="เช่น 100, ๑๐๐, 100 องศา">
                             <input type="text" id="edFbUnit" value="${escapeHtml(cfg.unit || '')}" class="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-cyan-300" placeholder="หน่วยด้านหลังช่องตอบ (ถ้ามี) เช่น m/s, บาท">
                         </div>
 
-                        <!-- Explanation (shown after reveal) -->
                         <div>
                             <label class="block font-bold text-emerald-400 mb-1">คำอธิบายเฉลย (แสดงหลังหมดเวลาตอบคำถาม - รองรับ Markdown)</label>
                             <textarea id="edExplanation" rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" placeholder="อธิบายเหตุผลของคำตอบที่ถูกต้อง...">${escapeHtml(cfg.explanation || '')}</textarea>
@@ -343,7 +455,7 @@
                         const rows = Array.from(document.querySelectorAll('.mc-opt-row'));
                         const options = [];
                         let correctIndex = 0;
-                        rows.forEach((r, idx) => {
+                        rows.forEach((r) => {
                             const val = r.querySelector('.mc-opt-val').value.trim();
                             if (val) {
                                 if (r.querySelector('input[type="radio"]')?.checked) correctIndex = options.length;
@@ -393,7 +505,7 @@
                     }
 
                     return {
-                        session_id: sessionId,
+                        deck_id: currentDeckId,
                         order_index: existing ? existing.order_index : questionsList.length + 1,
                         question_type: type,
                         question_text: qText,
