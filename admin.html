@@ -210,21 +210,54 @@
             }
         }
 
-        async function deleteDeck(deckId) {
-            const res = await Swal.fire({
+async function deleteDeck(deckId, deckTitle, event) {
+            // กันไม่ให้คลิกทะลุไปเปิดหน้าอื่น
+            if (event) event.stopPropagation();
+
+            const confirmRes = await Swal.fire({
                 title: 'ยืนยันการลบชุดข้อสอบ?',
-                text: 'คำถามทั้งหมดในชุดนี้จะถูกลบไปด้วย',
+                html: `คุณกำลังจะลบชุดข้อสอบ <strong class="text-rose-400">"${escapeHtml(deckTitle)}"</strong><br><span class="text-xs text-slate-400">โจทย์ทั้งหมดในชุดนี้จะถูกลบถาวรและกู้คืนไม่ได้</span>`,
                 icon: 'warning',
                 background: '#111827',
-                color: '#fff',
+                color: '#f8fafc',
                 showCancelButton: true,
                 confirmButtonColor: '#ef4444',
-                confirmButtonText: 'ลบเลย'
+                cancelButtonColor: '#334155',
+                confirmButtonText: '<i class="fas fa-trash-alt mr-1"></i> ตกลง, ลบเลย',
+                cancelButtonText: 'ยกเลิก',
+                reverseButtons: true, // สลับปุ่มยกเลิกมาไว้ซ้าย ปุ่มลบไว้ขวา กันคนกด Enter รัวๆ
+                focusCancel: true     // โฟกัสที่ปุ่มยกเลิกเป็นค่าเริ่มต้น
             });
-            if (res.isConfirmed) {
-                await db.from('live_decks').delete().eq('id', deckId);
-                await loadAllDecks();
+
+            if (!confirmRes.isConfirmed) return;
+
+            Swal.fire({
+                title: 'กำลังลบชุดข้อสอบ...',
+                allowOutsideClick: false,
+                background: '#111827',
+                color: '#fff',
+                didOpen: () => Swal.showLoading()
+            });
+
+            // ลบโจทย์ทั้งหมดในชุดนี้ก่อน แล้วค่อยลบตัวชุดข้อสอบ
+            await db.from('live_questions').delete().eq('deck_id', deckId);
+            const { error } = await db.from('live_decks').delete().eq('id', deckId);
+
+            if (error) {
+                Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: error.message, background: '#111827', color: '#fff' });
+                return;
             }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'ลบชุดข้อสอบเรียบร้อย',
+                timer: 1200,
+                showConfirmButton: false,
+                background: '#111827',
+                color: '#fff'
+            });
+
+            await loadDecks(); // โหลดรายการชุดข้อสอบใหม่
         }
 
         async function createLiveRoomForDeck(deckId, deckTitle) {
