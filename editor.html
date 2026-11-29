@@ -35,13 +35,16 @@
 <body class="min-h-screen pb-20">
 
     <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <a id="backToPresenterBtn" href="presenter.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition-all">
-                <i class="fas fa-arrow-left mr-1"></i> นำเสนอชุดนี้
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition-all">
+                <i class="fas fa-th-large mr-1 text-cyan-400"></i> คลังชุดข้อสอบ
             </a>
-            <div>
-                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MULTI-DECK MANAGER</h1>
-                <p class="text-[11px] text-slate-400">จัดการคลังชุดคำถามแยกตามงานนำเสนอ (Markdown + Math + Interactive)</p>
+            <a id="backToPresenterBtn" href="presenter.html" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 text-xs font-bold transition-all">
+                <i class="fas fa-play mr-1"></i> นำเสนอชุดนี้
+            </a>
+            <div class="ml-1">
+                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MARKDOWN EDITOR</h1>
+                <p class="text-[11px] text-slate-400">จัดการคำถามรายข้อ (Markdown + ตาราง + คณิตศาสตร์ $...$)</p>
             </div>
         </div>
         <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs shadow-lg">
@@ -56,7 +59,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                 <div class="space-y-0.5">
                     <div class="font-cyber text-xs font-bold text-purple-400">ACTIVE DECK // ชุดคำถามที่กำลังจัดการ</div>
-                    <p class="text-xs text-slate-400">เลือกชุดคำถามที่มีอยู่ หรือสร้างชุดใหม่สำหรับงานนำเสนอถัดไป</p>
+                    <p class="text-xs text-slate-400">เลือกสลับชุดคำถาม หรือสร้างชุดใหม่สำหรับงานนำเสนอถัดไป</p>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
                     <button onclick="createNewDeckModal()" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-xs">
@@ -91,6 +94,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const sessionId = urlParams.get('session_id');
         let currentDeckId = urlParams.get('deck_id');
+        let currentUser = null;
         let decksList = [];
         let questionsList = [];
 
@@ -118,6 +122,12 @@
         }
 
         async function initEditor() {
+            const { data: { session } } = await db.auth.getSession();
+            if (!session || !session.user) {
+                window.location.replace('index.html');
+                return;
+            }
+            currentUser = session.user;
             await loadDecks();
         }
 
@@ -126,7 +136,7 @@
             decksList = data || [];
 
             if (decksList.length === 0) {
-                const { data: created } = await db.from('live_decks').insert([{ title: 'ชุดคำถามชุดที่ 1' }]).select().single();
+                const { data: created } = await db.from('live_decks').insert([{ title: 'ชุดคำถามชุดที่ 1', created_by: currentUser?.email || 'Admin' }]).select().single();
                 if (created) decksList = [created];
             }
 
@@ -168,7 +178,7 @@
                 confirmButtonText: 'สร้างชุดคำถาม'
             });
             if (title && title.trim()) {
-                const { data: newDeck } = await db.from('live_decks').insert([{ title: title.trim() }]).select().single();
+                const { data: newDeck } = await db.from('live_decks').insert([{ title: title.trim(), created_by: currentUser?.email || 'Admin' }]).select().single();
                 if (newDeck) {
                     currentDeckId = newDeck.id;
                     await loadDecks();
