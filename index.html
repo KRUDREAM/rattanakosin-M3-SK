@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER-QUIZ // STUDENT TERMINAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff007f;
+            --neon-yellow: #fcee0a;
+            --cyber-bg: #05050a;
+        }
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: var(--cyber-bg);
+            color: #e2e8f0;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .font-cyber { font-family: 'Orbitron', sans-serif; }
+        .cyber-card {
+            background: rgba(12, 16, 29, 0.92);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1), inset 0 0 15px rgba(0, 243, 255, 0.05);
+            backdrop-filter: blur(12px);
+        }
+        .cyber-btn {
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s ease;
+        }
+        .cyber-btn:active { transform: scale(0.97); }
+        .neon-text-cyan { text-shadow: 0 0 10px rgba(0, 243, 255, 0.7); }
+        .neon-text-pink { text-shadow: 0 0 10px rgba(255, 0, 127, 0.7); }
+        .prose table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; border: 1px solid #00f3ff55; }
+        .prose th, .prose td { border: 1px solid #00f3ff44; padding: 0.4rem; }
+        .prose img { max-height: 220px; border-radius: 0.5rem; margin: 0.5rem auto; }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(0, 243, 255, 0.4); }
+            50% { border-color: rgba(255, 0, 127, 0.8); }
+        }
+        .animate-cyber-pulse { animation: pulse-border 2s infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 max-w-xl mx-auto">
+
+    <!-- Top Status Bar -->
+    <header class="flex justify-between items-center py-2 px-3 cyber-card rounded-xl mb-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+            <span class="font-cyber text-xs tracking-widest text-cyan-400 font-bold">NEURAL-LINK // QUIZ</span>
+        </div>
+        <div id="studentHeaderInfo" class="hidden flex items-center gap-3 text-xs">
+            <span id="hdrName" class="font-bold text-pink-400 truncate max-w-[110px]">-</span>
+            <span class="px-2 py-0.5 bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-cyber font-bold rounded">
+                <span id="hdrScore">0</span> PTS
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="appContainer" class="flex-1 flex flex-col justify-center">
+        
+        <!-- 1. JOIN SCREEN -->
+        <section id="viewJoin" class="cyber-card p-6 rounded-2xl space-y-5 animate-cyber-pulse">
+            <div class="text-center space-y-1">
+                <div class="inline-block px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/40 text-pink-400 font-cyber text-[10px] tracking-widest mb-1">SYSTEM READY</div>
+                <h1 class="font-cyber text-2xl font-black text-cyan-400 neon-text-cyan tracking-wider">CYBER QUIZ</h1>
+                <p class="text-xs text-slate-400">กรอกรหัสห้องและชื่อของคุณเพื่อเชื่อมต่อเข้าสู่ระบบ</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-cyan-300 mb-1.5 font-cyber tracking-wider">ROOM CODE // รหัสห้อง</label>
+                    <input type="text" id="inputRoomCode" maxlength="8" class="w-full px-4 py-3 bg-slate-950/90 border-2 border-cyan-500/50 focus:border-cyan-400 rounded-xl text-center font-cyber text-2xl font-black tracking-[0.25em] text-yellow-300 uppercase outline-none" placeholder="XXXXXX">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pink-400 mb-1.5 font-cyber tracking-wider">CODENAME // ชื่อผู้เล่น</label>
+                    <input type="text" id="inputNickname" maxlength="25" class="w-full px-4 py-3 bg-slate-950/90 border-2 border-pink-500/50 focus:border-pink-400 rounded-xl text-center text-base font-bold text-white outline-none" placeholder="พิมพ์ชื่อหรือรหัสนักเรียน...">
+                </div>
+                <button onclick="joinSession()" class="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-base cyber-btn shadow-[0_0_20px_rgba(0,243,255,0.4)]">
+                    <i class="fas fa-bolt mr-1.5"></i> เชื่อมต่อเข้าห้อง (CONNECT)
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. WAITING / SLIDE VIEW -->
+        <section id="viewWaiting" class="hidden cyber-card p-8 rounded-2xl text-center space-y-5">
+            <div class="w-20 h-20 mx-auto rounded-full bg-cyan-500/10 border-2 border-cyan-400 flex items-center justify-center relative">
+                <i class="fas fa-satellite-dish text-3xl text-cyan-400 animate-pulse"></i>
+            </div>
+            <div class="space-y-2">
+                <h2 class="font-cyber text-lg font-bold text-cyan-300 tracking-wide">STANDBY MODE</h2>
+                <p id="waitingTitle" class="text-sm font-bold text-white">กำลังรอวิทยากรเริ่มคำถาม...</p>
+                <p class="text-xs text-slate-400 leading-relaxed">หากวิทยากรกำลังบรรยายสไลด์อยู่<br>กรุณาดูเนื้อหาบนหน้าจอหลักได้เลย</p>
+            </div>
+            <div class="pt-2">
+                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-pink-400">
+                    ROOM: <strong id="waitRoomBadge">-</strong>
+                </span>
+            </div>
+        </section>
+
+        <!-- 3. ACTIVE QUESTION VIEW -->
+        <section id="viewQuestion" class="hidden space-y-4">
+            <!-- Timer & Question Header -->
+            <div class="cyber-card p-4 rounded-2xl space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <span id="qBadgeType" class="px-2.5 py-0.5 rounded bg-pink-500/20 border border-pink-500/40 text-pink-300 font-cyber text-[10px] font-bold">QUESTION</span>
+                    <div id="studentTimerBox" class="flex items-center gap-1.5 font-cyber text-sm font-black text-yellow-300">
+                        <i class="fas fa-stopwatch text-pink-500"></i>
+                        <span id="studentTimerText">--</span>
+                    </div>
+                </div>
+                <div id="qContentArea" class="prose prose-invert max-w-none text-sm leading-relaxed text-white"></div>
+            </div>
+
+            <!-- Interactive Answer Area -->
+            <div id="answerInputArea" class="cyber-card p-4 rounded-2xl space-y-3"></div>
+
+            <!-- Submit Button -->
+            <button id="btnSubmitAnswer" onclick="submitStudentAnswer()" class="w-full py-3.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black text-base cyber-btn shadow-[0_0_20px_rgba(255,0,127,0.4)]">
+                <i class="fas fa-paper-plane mr-1.5"></i> ส่งคำตอบ (TRANSMIT)
+            </button>
+
+            <!-- Locked State after submit -->
+            <div id="answerSubmittedBanner" class="hidden cyber-card p-5 rounded-2xl text-center space-y-2 border-emerald-400/50">
+                <i class="fas fa-check-circle text-3xl text-emerald-400"></i>
+                <div class="font-bold text-emerald-300 text-sm">ส่งคำตอบเข้าสู่ระบบเรียบร้อยแล้ว!</div>
+                <div class="text-xs text-slate-400">รอผลเฉลยและการจัดอันดับบนหน้าจอ...</div>
+            </div>
+        </section>
+
+        <!-- 4. REVEAL / RESULT VIEW -->
+        <section id="viewReveal" class="hidden cyber-card p-6 rounded-2xl text-center space-y-4">
+            <div id="revealIcon" class="text-5xl"></div>
+            <h2 id="revealTitle" class="font-cyber text-xl font-black"></h2>
+            <div id="revealPointsBox" class="inline-block px-4 py-1.5 rounded-xl bg-yellow-400/20 border border-yellow-400 text-yellow-300 font-cyber font-bold text-sm">
+                +0 PTS
+            </div>
+            <div id="revealCorrectBox" class="p-3.5 rounded-xl bg-slate-950/80 border border-cyan-500/30 text-left text-xs space-y-1.5"></div>
+            <div id="revealRankBox" class="pt-2 border-t border-slate-800 text-xs text-pink-400 font-bold"></div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-3 text-[10px] font-cyber text-slate-600 tracking-widest">
+        CYBERPUNK LIVE ASSESSMENT ENGINE
+    </footer>
+
+    <script>
+        const SUPABASE_URL = 'https://fvsofdlmpnoeeqcpioeu.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2c29mZGxtcG5vZWVxY3Bpb2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NjMwMjEsImV4cCI6MjEwNzQzOTAyMX0.U5nHS_fNHFlgR2rTSu0TrXVn_iIrEkvouHHD0zD4zaw';
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let sessionData = null;
+        let participantData = null;
+        let currentQuestion = null;
+        let hasSubmittedCurrent = false;
+        let lastSubmittedResponse = null;
+        let timerInterval = null;
+        let questionStartLocal = Date.now();
+
+        // Check URL param ?room=XXXXXX
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('room')) {
+            document.getElementById('inputRoomCode').value = params.get('room').toUpperCase();
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderMarkdown(rawText) {
+            let text = String(rawText || '');
+            const mathTokens = [];
+            text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$$${tex}$$`); }
+                return `@@MATH${idx}@@`;
+            }).replace(/(?<!\\)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$${tex}$`); }
+                return `@@MATH${idx}@@`;
+            });
+            marked.setOptions({ breaks: true, gfm: true });
+            let html = marked.parse(text);
+            return html.replace(/@@MATH(\d+)@@/g, (_, i) => mathTokens[Number(i)] || '');
+        }
+
+        function showSection(secId) {
+            ['viewJoin', 'viewWaiting', 'viewQuestion', 'viewReveal'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id !== secId);
+            });
+        }
+
+        async function joinSession() {
+            const roomCode = document.getElementById('inputRoomCode').value.trim().toUpperCase();
+            const nickname = document.getElementById('inputNickname').value.trim();
+
+            if (!roomCode || !nickname) {
+                Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณากรอกรหัสห้องและชื่อของคุณ', background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            Swal.fire({ title: 'กำลังเชื่อมต่อ...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
+
+            const { data: sess, error } = await db.from('live_sessions').select('*').eq('room_code', roomCode).single();
+            if (error || !sess) {
+                Swal.fire({ icon: 'error', title: 'ไม่พบห้องนี้', text: 'ตรวจสอบรหัสห้องอีกครั้ง', background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            // Check existing participant in localStorage
+            const storageKey = `cyber_part_${sess.id}`;
+            const savedPartId = localStorage.getItem(storageKey);
+            let part = null;
+
+            if (savedPartId) {
+                const res = await db.from('live_participants').select('*').eq('id', savedPartId).single();
+                if (res.data) {
+                    part = res.data;
+                    if (part.nickname !== nickname) {
+                        await db.from('live_participants').update({ nickname }).eq('id', part.id);
+                        part.nickname = nickname;
+                    }
+                }
+            }
+
+            if (!part) {
+                const { data: newPart, error: pErr } = await db.from('live_participants')
+                    .insert([{ session_id: sess.id, nickname, score: 0 }])
+                    .select().single();
+                if (pErr) {
+                    Swal.fire({ icon: 'error', title: 'เข้าห้องไม่สำเร็จ', text: pErr.message, background: '#0c101d', color: '#fff' });
+                    return;
+                }
+                part = newPart;
+                localStorage.setItem(storageKey, part.id);
+            }
+
+            sessionData = sess;
+            participantData = part;
+
+            document.getElementById('studentHeaderInfo').classList.remove('hidden');
+            document.getElementById('hdrName').textContent = part.nickname;
+            document.getElementById('hdrScore').textContent = part.score || 0;
+            document.getElementById('waitRoomBadge').textContent = sess.room_code;
+            document.getElementById('waitingTitle').textContent = sess.title;
+
+            Swal.close();
+            subscribeRealtime();
+            await syncSessionState(sess);
+        }
+
+        function subscribeRealtime() {
+            db.channel(`room_${sessionData.id}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionData.id}` }, async (payload) => {
+                    sessionData = payload.new;
+                    await syncSessionState(sessionData);
+                })
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_participants', filter: `id=eq.${participantData.id}` }, (payload) => {
+                    participantData = payload.new;
+                    document.getElementById('hdrScore').textContent = participantData.score || 0;
+                })
+                .subscribe();
+        }
+
+        async function syncSessionState(sess) {
+            clearInterval(timerInterval);
+
+            if (sess.status === 'LOBBY' || sess.status === 'LEADERBOARD' || sess.status === 'FINISHED') {
+                document.getElementById('waitingTitle').textContent = sess.status === 'FINISHED'
+                    ? 'จบกิจกรรมแล้ว! ขอบคุณที่เข้าร่วม'
+                    : (sess.status === 'LEADERBOARD' ? 'กำลังแสดงอันดับคะแนนบนหน้าจอหลัก...' : sess.title);
+                showSection('viewWaiting');
+                return;
+            }
+
+            if (sess.status === 'QUESTION' && sess.current_question_id) {
+                const { data: q } = await db.from('live_questions').select('*').eq('id', sess.current_question_id).single();
+                if (!q) return;
+
+                const isNewQuestion = !currentQuestion || currentQuestion.id !== q.id;
+                currentQuestion = q;
+
+                if (isNewQuestion) {
+                    hasSubmittedCurrent = false;
+                    lastSubmittedResponse = null;
+                    questionStartLocal = Date.now();
+
+                    // Check if already answered (in case of page refresh)
+                    const { data: existingResp } = await db.from('live_responses')
+                        .select('*')
+                        .eq('question_id', q.id)
+                        .eq('participant_id', participantData.id)
+                        .single();
+
+                    if (existingResp) {
+                        hasSubmittedCurrent = true;
+                        lastSubmittedResponse = existingResp;
+                    }
+                    renderQuestionUI(q);
+                }
+
+                startCountdown(sess.question_started_at, sess.time_limit);
+                showSection('viewQuestion');
+                return;
+            }
+
+            if (sess.status === 'REVEAL' && sess.current_question_id) {
+                const { data: q } = await db.from('live_questions').select('*').eq('id', sess.current_question_id).single();
+                if (q) {
+                    currentQuestion = q;
+                    await renderRevealUI(q);
+                    showSection('viewReveal');
+                }
+            }
+        }
+
+        function startCountdown(startedAtIso, timeLimit) {
+            const timerEl = document.getElementById('studentTimerText');
+            if (!timeLimit || Number(timeLimit) <= 0) {
+                timerEl.textContent = 'ไม่จำกัดเวลา';
+                return;
+            }
+            const startMs = new Date(startedAtIso).getTime();
+            const endMs = startMs + (Number(timeLimit) * 1000);
+
+            const updateTick = () => {
+                const remain = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+                timerEl.textContent = `${remain}s`;
+                if (remain <= 5) timerEl.classList.add('text-red-400');
+                else timerEl.classList.remove('text-red-400');
+                if (remain <= 0) clearInterval(timerInterval);
+            };
+            updateTick();
+            timerInterval = setInterval(updateTick, 300);
+        }
+
+        function renderQuestionUI(q) {
+            const typeMap = {
+                multiple_choice: 'MULTIPLE CHOICE // ปรนัย',
+                matching: 'MATCHING // จับคู่ข้อมูล',
+                dropdown: 'DROPDOWN // เลือกเติมคำ',
+                fill_blank: 'SHORT ANSWER // เติมคำตอบ',
+                poll: 'LIVE POLL // โหวตความคิดเห็น'
+            };
+            document.getElementById('qBadgeType').textContent = typeMap[q.question_type] || q.question_type;
+
+            const qArea = document.getElementById('qContentArea');
+            const inputArea = document.getElementById('answerInputArea');
+            const cfg = q.config || {};
+
+            if (q.question_type === 'dropdown') {
+                // Render text with inline <select>
+                let slotIdx = 0;
+                const replacedText = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, (_, inner) => {
+                    const parts = inner.split('|').map(s => s.trim()).filter(Boolean);
+                    const shuffled = [...parts].sort(() => Math.random() - 0.5);
+                    const optsHtml = `<option value="">-- เลือก --</option>` + shuffled.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('');
+                    const selectTag = `<select data-slot="${slotIdx}" class="dd-slot-select inline-block mx-1 px-2.5 py-1 bg-slate-900 border-2 border-cyan-400 rounded-lg text-yellow-300 font-bold text-xs outline-none">${optsHtml}</select>`;
+                    slotIdx++;
+                    return selectTag;
+                });
+                qArea.innerHTML = renderMarkdown(replacedText);
+                inputArea.innerHTML = `<div class="text-xs text-cyan-300 text-center"><i class="fas fa-hand-pointer mr-1"></i> เลือกคำตอบจากเมนู Dropdown ในข้อความด้านบนให้ครบทุกช่อง</div>`;
+            } else {
+                qArea.innerHTML = renderMarkdown(q.question_text);
+
+                if (q.question_type === 'multiple_choice' || q.question_type === 'poll') {
+                    const options = Array.isArray(cfg.options) ? cfg.options : [];
+                    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    inputArea.innerHTML = options.map((opt, idx) => `
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400 cursor-pointer transition-all">
+                            <input type="radio" name="mcOption" value="${idx}" class="w-4 h-4 accent-cyan-400">
+                            <span class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 font-cyber font-bold text-xs flex items-center justify-center shrink-0">${labels[idx] || idx + 1}</span>
+                            <div class="prose prose-invert max-w-none text-xs flex-1">${renderMarkdown(opt)}</div>
+                        </label>
+                    `).join('');
+                } else if (q.question_type === 'fill_blank') {
+                    const unit = cfg.unit ? `<span class="text-xs font-bold text-cyan-400 shrink-0">${escapeHtml(cfg.unit)}</span>` : '';
+                    inputArea.innerHTML = `
+                        <label class="block text-xs font-bold text-cyan-300">พิมพ์คำตอบของคุณ:</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="fillBlankInput" class="w-full px-4 py-3 bg-slate-950 border-2 border-cyan-500/60 focus:border-cyan-400 rounded-xl text-white font-bold text-sm outline-none" placeholder="พิมพ์คำตอบที่นี่...">
+                            ${unit}
+                        </div>
+                    `;
+                } else if (q.question_type === 'matching') {
+                    const pairs = Array.isArray(cfg.pairs) ? cfg.pairs : [];
+                    const rightPool = pairs.map(p => p.right).sort(() => Math.random() - 0.5);
+                    inputArea.innerHTML = `
+                        <div class="text-xs font-bold text-pink-400 mb-2">จับคู่รายการฝั่งซ้ายกับฝั่งขวาให้ถูกต้อง:</div>
+                        <div class="space-y-2.5">
+                            ${pairs.map((p, idx) => `
+                                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 space-y-1.5">
+                                    <div class="text-xs font-bold text-cyan-300">${idx + 1}. ${escapeHtml(p.left)}</div>
+                                    <select data-pair-idx="${idx}" class="match-select w-full px-3 py-2 bg-slate-950 border border-pink-500/50 rounded-lg text-xs text-yellow-300 font-bold outline-none">
+                                        <option value="">-- เลือกคู่ที่ตรงกัน --</option>
+                                        ${rightPool.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')}
+                                    </select>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            if (hasSubmittedCurrent) {
+                document.getElementById('btnSubmitAnswer').classList.add('hidden');
+                document.getElementById('answerSubmittedBanner').classList.remove('hidden');
+            } else {
+                document.getElementById('btnSubmitAnswer').classList.remove('hidden');
+                document.getElementById('answerSubmittedBanner').classList.add('hidden');
+            }
+        }
+
+        async function submitStudentAnswer() {
+            if (hasSubmittedCurrent || !currentQuestion) return;
+
+            const q = currentQuestion;
+            const cfg = q.config || {};
+            let userAnswer = null;
+            let isCorrect = false;
+
+            if (q.question_type === 'multiple_choice' || q.question_type === 'poll') {
+                const checked = document.querySelector('input[name="mcOption"]:checked');
+                if (!checked) {
+                    Swal.fire({ icon: 'warning', title: 'กรุณาเลือกคำตอบ', timer: 1200, showConfirmButton: false, background: '#0c101d', color: '#fff' });
+                    return;
+                }
+                userAnswer = Number(checked.value);
+                if (q.question_type === 'poll') {
+                    isCorrect = true;
+                } else {
+                    isCorrect = String(userAnswer) === String(cfg.correct_index);
+                }
+            } else if (q.question_type === 'fill_blank') {
+                const val = document.getElementById('fillBlankInput')?.value.trim();
+                if (!val) {
+                    Swal.fire({ icon: 'warning', title: 'กรุณาพิมพ์คำตอบ', timer: 1200, showConfirmButton: false, background: '#0c101d', color: '#fff' });
+                    return;
+                }
+                userAnswer = val;
+                const accepted = Array.isArray(cfg.accepted_answers) ? cfg.accepted_answers : [];
+                isCorrect = accepted.some(ans => String(ans).trim().toLowerCase() === val.toLowerCase());
+            } else if (q.question_type === 'dropdown') {
+                const selects = Array.from(document.querySelectorAll('.dd-slot-select'));
+                const values = selects.map(s => s.value);
+                if (values.some(v => !v)) {
+                    Swal.fire({ icon: 'warning', title: 'กรุณาเลือกให้ครบทุกช่อง', timer: 1200, showConfirmButton: false, background: '#0c101d', color: '#fff' });
+                    return;
+                }
+                userAnswer = values;
+                const blanks = Array.isArray(cfg.blanks) ? cfg.blanks : [];
+                isCorrect = blanks.length > 0 && blanks.every((b, idx) => String(b.answer).trim() === String(values[idx]).trim());
+            } else if (q.question_type === 'matching') {
+                const selects = Array.from(document.querySelectorAll('.match-select'));
+                const values = selects.map(s => s.value);
+                if (values.some(v => !v)) {
+                    Swal.fire({ icon: 'warning', title: 'กรุณาจับคู่ให้ครบทุกข้อ', timer: 1200, showConfirmButton: false, background: '#0c101d', color: '#fff' });
+                    return;
+                }
+                userAnswer = values;
+                const pairs = Array.isArray(cfg.pairs) ? cfg.pairs : [];
+                isCorrect = pairs.length > 0 && pairs.every((p, idx) => String(p.right).trim() === String(values[idx]).trim());
+            }
+
+            // Speed-based Scoring Calculation
+            const elapsedMs = Math.max(0, Date.now() - questionStartLocal);
+            const basePts = Number(q.base_points || 1000);
+            const limitSec = Number(sessionData.time_limit || 0);
+            let pointsEarned = 0;
+
+            if (q.question_type === 'poll') {
+                pointsEarned = 100; // Participation points for poll
+            } else if (isCorrect) {
+                if (limitSec > 0) {
+                    const ratio = Math.max(0, 1 - (elapsedMs / (limitSec * 1000)));
+                    pointsEarned = Math.round(basePts * (0.5 + 0.5 * ratio));
+                } else {
+                    pointsEarned = basePts;
+                }
+            }
+
+            hasSubmittedCurrent = true;
+            document.getElementById('btnSubmitAnswer').classList.add('hidden');
+            document.getElementById('answerSubmittedBanner').classList.remove('hidden');
+
+            const { data: respRow, error } = await db.from('live_responses').insert([{
+                session_id: sessionData.id,
+                question_id: q.id,
+                participant_id: participantData.id,
+                answer: userAnswer,
+                is_correct: isCorrect,
+                points_earned: pointsEarned,
+                response_time_ms: elapsedMs
+            }]).select().single();
+
+            if (!error && respRow) {
+                lastSubmittedResponse = respRow;
+                if (pointsEarned > 0) {
+                    const newScore = (participantData.score || 0) + pointsEarned;
+                    await db.from('live_participants').update({ score: newScore }).eq('id', participantData.id);
+                }
+            }
+        }
+
+        async function renderRevealUI(q) {
+            const cfg = q.config || {};
+            const isPoll = q.question_type === 'poll';
+
+            // Fetch latest response if needed
+            if (!lastSubmittedResponse) {
+                const { data } = await db.from('live_responses')
+                    .select('*')
+                    .eq('question_id', q.id)
+                    .eq('participant_id', participantData.id)
+                    .single();
+                lastSubmittedResponse = data;
+            }
+
+            const iconEl = document.getElementById('revealIcon');
+            const titleEl = document.getElementById('revealTitle');
+            const ptsEl = document.getElementById('revealPointsBox');
+            const correctBox = document.getElementById('revealCorrectBox');
+
+            if (isPoll) {
+                iconEl.innerHTML = '📊';
+                titleEl.textContent = 'POLL RECORDED!';
+                titleEl.className = 'font-cyber text-xl font-black text-cyan-400';
+                ptsEl.textContent = `+${lastSubmittedResponse?.points_earned || 0} PTS`;
+                correctBox.innerHTML = `<div class="text-cyan-300 font-bold">ดูผลโหวตแบบเรียลไทม์บนหน้าจอหลักได้เลย!</div>`;
+            } else {
+                const gotIt = lastSubmittedResponse?.is_correct;
+                const pts = lastSubmittedResponse?.points_earned || 0;
+                iconEl.innerHTML = gotIt ? '⚡' : '💥';
+                titleEl.textContent = gotIt ? 'SYSTEM MATCH // ถูกต้อง!' : (lastSubmittedResponse ? 'ACCESS DENIED // ผิดพลาด' : 'TIME OUT // ไม่ได้ตอบ');
+                titleEl.className = `font-cyber text-xl font-black ${gotIt ? 'text-emerald-400' : 'text-pink-500'}`;
+                ptsEl.textContent = `+${pts} PTS`;
+
+                let ansText = '';
+                if (q.question_type === 'multiple_choice') {
+                    const opts = cfg.options || [];
+                    ansText = opts[Number(cfg.correct_index)] || '-';
+                } else if (q.question_type === 'fill_blank') {
+                    ansText = (cfg.accepted_answers || []).join(' / ');
+                } else if (q.question_type === 'dropdown') {
+                    ansText = (cfg.blanks || []).map((b, i) => `ช่อง ${i + 1}: ${b.answer}`).join(' | ');
+                } else if (q.question_type === 'matching') {
+                    ansText = (cfg.pairs || []).map(p => `${p.left} ➔ ${p.right}`).join('<br>');
+                }
+
+                correctBox.innerHTML = `
+                    <div class="text-emerald-400 font-bold"><i class="fas fa-check-double mr-1"></i> เฉลยที่ถูกต้อง:</div>
+                    <div class="text-white font-semibold">${ansText}</div>
+                    ${cfg.explanation ? `<div class="pt-2 mt-2 border-t border-slate-800 text-slate-300"><strong class="text-cyan-400">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
+                `;
+            }
+
+            // Fetch current rank
+            const { data: allParts } = await db.from('live_participants')
+                .select('id, score')
+                .eq('session_id', sessionData.id)
+                .order('score', { ascending: false });
+
+            if (allParts) {
+                const myRank = allParts.findIndex(p => p.id === participantData.id) + 1;
+                document.getElementById('revealRankBox').textContent = `อันดับปัจจุบันของคุณ: #${myRank} จาก ${allParts.length} คน (รวม ${participantData.score || 0} คะแนน)`;
+            }
+        }
+    </script>
+</body>
+</html>
