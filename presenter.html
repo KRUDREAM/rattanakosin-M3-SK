@@ -59,15 +59,18 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition-all">
+                <i class="fas fa-th-large mr-1 text-cyan-400"></i> คลังข้อสอบ
+            </a>
             <a id="btnOpenEditor" href="editor.html" class="px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500 text-purple-300 font-bold text-xs transition-all">
-                <i class="fas fa-layer-group mr-1"></i> คลังชุดคำถาม (Decks)
+                <i class="fas fa-edit mr-1"></i> แก้ไขโจทย์
             </a>
             <button onclick="setSessionStatus('LOBBY')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
-                <i class="fas fa-qrcode mr-1 text-cyan-400"></i> หน้า QR / รอสไลด์
+                <i class="fas fa-qrcode mr-1 text-cyan-400"></i> หน้า QR
             </button>
             <button onclick="setSessionStatus('LEADERBOARD')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 text-amber-300 text-xs font-bold">
-                <i class="fas fa-trophy mr-1"></i> อันดับคะแนน
+                <i class="fas fa-trophy mr-1"></i> Ranking
             </button>
             <button onclick="resetRoomParticipants()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-bold" title="ล้างคะแนนและคำตอบเก่าเพื่อเริ่มรอบใหม่">
                 <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนน
@@ -81,10 +84,9 @@
     <!-- Main Layout: Left Sidebar (Deck Selector + Question List) + Right Stage -->
     <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 max-w-[1600px] w-full mx-auto">
         
-        <!-- Left Deck: Deck Selector & Question Trigger List -->
+        <!-- Left Deck -->
         <aside class="lg:col-span-4 cyber-panel rounded-2xl p-4 flex flex-col justify-between max-h-[calc(100vh-100px)]">
             <div class="space-y-3 overflow-y-auto pr-1">
-                <!-- Deck Switcher Box -->
                 <div class="p-3 rounded-xl bg-slate-950/90 border border-purple-500/40 space-y-2">
                     <div class="flex justify-between items-center">
                         <label class="font-cyber text-[11px] font-bold text-purple-400 tracking-wider">SELECT DECK // เลือกชุดคำถาม</label>
@@ -109,7 +111,7 @@
             </div>
         </aside>
 
-        <!-- Right Stage: Dynamic Screen -->
+        <!-- Right Stage -->
         <main class="lg:col-span-8 flex flex-col">
             
             <!-- STAGE 1: LOBBY / QR CODE -->
@@ -128,7 +130,6 @@
                     <div id="lobbyRoomCodeBig" class="font-cyber text-5xl font-black text-yellow-300 tracking-[0.2em]">------</div>
                 </div>
 
-                <!-- Live Joined Students Pills -->
                 <div class="w-full max-w-2xl pt-4 border-t border-slate-800">
                     <div class="text-xs font-bold text-pink-400 mb-3">รายชื่อนักเรียนที่เชื่อมต่อเข้ามาแล้ว (<span id="lobbyJoinedCount">0</span> คน):</div>
                     <div id="lobbyParticipantsGrid" class="flex flex-wrap justify-center gap-2 max-h-40 overflow-y-auto"></div>
@@ -255,6 +256,12 @@
         }
 
         async function initPresenter() {
+            const { data: { session } } = await db.auth.getSession();
+            if (!session || !session.user) {
+                window.location.replace('index.html');
+                return;
+            }
+
             if (!sessionId) {
                 const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
                 if (latest && latest.length > 0) {
