@@ -28,7 +28,6 @@
 </head>
 <body class="min-h-screen flex flex-col p-4 max-w-lg mx-auto pb-12">
 
-    <!-- Top Bar -->
     <header class="glass-panel p-3.5 rounded-2xl flex justify-between items-center mb-4">
         <div class="flex items-center gap-2.5">
             <a href="admin.html" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300">
@@ -48,19 +47,16 @@
         </a>
     </header>
 
-    <!-- Primary Flow Remote Card -->
     <section class="glass-panel p-5 rounded-3xl space-y-4 mb-4">
         <div class="flex justify-between items-center">
             <span class="text-xs text-slate-400 font-semibold">สถานะจอหลักตอนนี้:</span>
             <span id="remStatusBadge" class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-display font-bold text-xs">LOBBY</span>
         </div>
 
-        <!-- Giant Next Action Button -->
         <button id="remMainActionBtn" onclick="triggerNextSmartStep()" class="remote-btn w-full py-5 px-4 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5">
             <i class="fas fa-play"></i> <span id="remMainActionLabel">เริ่มปล่อยคำถามข้อที่ 1</span>
         </button>
 
-        <!-- Quick Stage Jump Buttons -->
         <div class="grid grid-cols-3 gap-2">
             <button onclick="setSessionStatus('LOBBY')" class="remote-btn py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">
                 <i class="fas fa-qrcode text-sky-400 block mb-1"></i> หน้า QR
@@ -73,18 +69,20 @@
             </button>
         </div>
 
-        <!-- Room Controls: Lock Room & Mini QR Overlay -->
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
-            <button id="btnToggleLock" onclick="toggleRoomLock()" class="remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
-                <i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคนเข้า</span>
+        <!-- Room Controls: Lock Room, Mini QR, & Battle Power-Ups Toggle -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
+            <button id="btnToggleLock" onclick="toggleRoomLock()" class="remote-btn py-2.5 px-2 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1">
+                <i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคน</span>
             </button>
-            <button id="btnToggleMiniQr" onclick="toggleMiniQr()" class="remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
-                <i class="fas fa-qrcode text-slate-400"></i> <span>QR มุมจอ: ปิด</span>
+            <button id="btnToggleMiniQr" onclick="toggleMiniQr()" class="remote-btn py-2.5 px-2 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1">
+                <i class="fas fa-qrcode text-slate-400"></i> <span>QR มุมจอ</span>
+            </button>
+            <button id="btnTogglePowerups" onclick="togglePowerupsMode()" class="remote-btn py-2.5 px-2 rounded-xl bg-purple-500/20 border border-purple-400/50 text-[11px] font-bold text-purple-300 flex flex-col items-center justify-center gap-1">
+                <i class="fas fa-bolt text-purple-300"></i> <span>สกิล: เปิด</span>
             </button>
         </div>
     </section>
 
-    <!-- Tabs: Questions Queue vs Players Management -->
     <div class="grid grid-cols-2 gap-2 p-1 glass-panel rounded-2xl mb-4">
         <button id="tabBtnQuestions" onclick="switchTab('questions')" class="py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs transition-all">
             รายการคำถาม (<span id="tabQCount">0</span>)
@@ -94,18 +92,16 @@
         </button>
     </div>
 
-    <!-- Tab 1: Questions List -->
     <section id="panelQuestions" class="space-y-2.5 flex-1">
         <div class="flex justify-between items-center px-1">
             <span class="text-xs text-slate-400">กดที่ข้อเพื่อยิงขึ้นจอทันที</span>
             <button onclick="resetAllScores()" class="text-xs text-rose-400 font-bold hover:underline">
-                <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนนทั้งหมด
+                <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนน & สกิล
             </button>
         </div>
         <div id="remQuestionsList" class="space-y-2"></div>
     </section>
 
-    <!-- Tab 2: Players Roster & Kick -->
     <section id="panelPlayers" class="hidden space-y-2.5 flex-1">
         <div class="px-1 text-xs text-slate-400">
             กดปุ่ม <strong class="text-rose-400">เตะออก</strong> เพื่อลบสมาชิกและคะแนนออกจากห้องทันที
@@ -205,27 +201,34 @@
         function updateRemoteUI() {
             document.getElementById('remStatusBadge').textContent = sessionData.status;
 
-            // Lock button state
             const lockBtn = document.getElementById('btnToggleLock');
             if (sessionData.is_locked) {
-                lockBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs font-bold text-rose-300 flex items-center justify-center gap-1.5';
-                lockBtn.innerHTML = '<i class="fas fa-lock"></i> <span>ห้องถูกล็อกอยู่</span>';
+                lockBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-[11px] font-bold text-rose-300 flex flex-col items-center justify-center gap-1';
+                lockBtn.innerHTML = '<i class="fas fa-lock"></i> <span>ล็อกห้อง</span>';
             } else {
-                lockBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5';
-                lockBtn.innerHTML = '<i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคนเข้า</span>';
+                lockBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1';
+                lockBtn.innerHTML = '<i class="fas fa-lock-open text-emerald-400"></i> <span>เปิดรับคน</span>';
             }
 
-            // Mini QR button state
             const qrBtn = document.getElementById('btnToggleMiniQr');
             if (sessionData.show_mini_qr) {
-                qrBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/50 text-xs font-bold text-sky-300 flex items-center justify-center gap-1.5';
-                qrBtn.innerHTML = '<i class="fas fa-qrcode"></i> <span>QR มุมจอ: เปิด</span>';
+                qrBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-[11px] font-bold text-sky-300 flex flex-col items-center justify-center gap-1';
+                qrBtn.innerHTML = '<i class="fas fa-qrcode"></i> <span>QR: เปิด</span>';
             } else {
-                qrBtn.className = 'remote-btn py-2.5 px-3 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5';
-                qrBtn.innerHTML = '<i class="fas fa-qrcode text-slate-400"></i> <span>QR มุมจอ: ปิด</span>';
+                qrBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1';
+                qrBtn.innerHTML = '<i class="fas fa-qrcode text-slate-400"></i> <span>QR: ปิด</span>';
             }
 
-            // Primary Next Action Button
+            const pwrBtn = document.getElementById('btnTogglePowerups');
+            const pwrOn = sessionData.enable_powerups !== false;
+            if (pwrOn) {
+                pwrBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-purple-500/20 border border-purple-400/50 text-[11px] font-bold text-purple-300 flex flex-col items-center justify-center gap-1';
+                pwrBtn.innerHTML = '<i class="fas fa-bolt text-purple-300"></i> <span>สกิล: เปิด</span>';
+            } else {
+                pwrBtn.className = 'remote-btn py-2.5 px-2 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-400 flex flex-col items-center justify-center gap-1';
+                pwrBtn.innerHTML = '<i class="fas fa-bolt text-slate-500"></i> <span>สกิล: ปิด</span>';
+            }
+
             const btn = document.getElementById('remMainActionBtn');
             const label = document.getElementById('remMainActionLabel');
             if (questionsList.length === 0) {
@@ -301,6 +304,11 @@
             await db.from('live_sessions').update({ show_mini_qr: !sessionData.show_mini_qr }).eq('id', sessionId);
         }
 
+        async function togglePowerupsMode() {
+            const current = sessionData.enable_powerups !== false;
+            await db.from('live_sessions').update({ enable_powerups: !current }).eq('id', sessionId);
+        }
+
         async function addExtraTime(extra) {
             const limit = Number(sessionData.time_limit || 0);
             if (limit <= 0) return;
@@ -310,7 +318,7 @@
 
         async function resetAllScores() {
             const res = await Swal.fire({
-                title: 'รีเซ็ตคะแนนทุกคนเป็น 0?',
+                title: 'รีเซ็ตคะแนนและสกิลทั้งหมด?',
                 icon: 'warning',
                 background: '#111827',
                 color: '#fff',
@@ -319,7 +327,16 @@
             });
             if (!res.isConfirmed) return;
             await db.from('live_responses').delete().eq('session_id', sessionId);
-            await db.from('live_participants').update({ score: 0 }).eq('session_id', sessionId);
+            await db.from('live_powerups').delete().eq('session_id', sessionId);
+            await db.from('live_participants').update({
+                score: 0,
+                streak: 0,
+                steal_used: false,
+                double_used: false,
+                flip_charges: 0,
+                has_shield: false,
+                protected_question_id: null
+            }).eq('session_id', sessionId);
             await setSessionStatus('LOBBY');
         }
 
@@ -351,8 +368,8 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="text-xs font-bold text-slate-400 w-5">#${idx + 1}</span>
                         <div class="truncate">
-                            <div class="text-sm font-bold text-white truncate">${escapeHtml(p.nickname)}</div>
-                            <div class="text-[11px] text-amber-300 font-semibold">${p.score || 0} คะแนน</div>
+                            <div class="text-sm font-bold text-white truncate">${escapeHtml(p.nickname)} ${p.has_shield ? '🛡️' : ''}</div>
+                            <div class="text-[11px] text-amber-300 font-semibold">${p.score || 0} คะแนน • Streak ${p.streak || 0}</div>
                         </div>
                     </div>
                     <button onclick="kickMember('${p.id}', '${escapeHtml(p.nickname)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-bold shrink-0 transition-all">
