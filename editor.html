@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-QUIZ // QUESTION EDITOR (MARKDOWN)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #05070f;
+            color: #f1f5f9;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .font-cyber { font-family: 'Orbitron', sans-serif; }
+        .cyber-card {
+            background: rgba(12, 16, 29, 0.95);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+        }
+        .prose table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; border: 1px solid #00f3ff55; }
+        .prose th, .prose td { border: 1px solid #00f3ff44; padding: 0.4rem; }
+        .prose img { max-height: 220px; border-radius: 0.5rem; margin: 0.5rem auto; }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex justify-between items-center sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <a id="backToPresenterBtn" href="presenter.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition-all">
+                <i class="fas fa-arrow-left mr-1"></i> กลับหน้าควบคุมสไลด์
+            </a>
+            <div>
+                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MARKDOWN EDITOR</h1>
+                <p id="editorSessionName" class="text-xs text-slate-400">กำลังโหลด...</p>
+            </div>
+        </div>
+        <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs shadow-lg">
+            <i class="fas fa-plus mr-1"></i> เพิ่มคำถามใหม่
+        </button>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-5 space-y-4">
+        <div id="questionsContainer" class="space-y-3"></div>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://fvsofdlmpnoeeqcpioeu.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2c29mZGxtcG5vZWVxY3Bpb2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NjMwMjEsImV4cCI6MjEwNzQzOTAyMX0.U5nHS_fNHFlgR2rTSu0TrXVn_iIrEkvouHHD0zD4zaw';
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let sessionId = urlParams.get('session_id');
+        let questionsList = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderMarkdown(rawText) {
+            let text = String(rawText || '');
+            const mathTokens = [];
+            text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$$${tex}$$`); }
+                return `@@MATH${idx}@@`;
+            }).replace(/(?<!\\)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$${tex}$`); }
+                return `@@MATH${idx}@@`;
+            });
+            marked.setOptions({ breaks: true, gfm: true });
+            let html = marked.parse(text);
+            return html.replace(/@@MATH(\d+)@@/g, (_, i) => mathTokens[Number(i)] || '');
+        }
+
+        async function initEditor() {
+            if (!sessionId) {
+                const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
+                if (latest && latest.length > 0) sessionId = latest[0].id;
+            }
+            document.getElementById('backToPresenterBtn').href = `presenter.html?session_id=${sessionId}`;
+
+            const { data: sess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
+            if (sess) {
+                document.getElementById('editorSessionName').textContent = `ห้อง: ${sess.title} (CODE: ${sess.room_code})`;
+            }
+            await loadQuestions();
+        }
+
+        async function loadQuestions() {
+            const { data } = await db.from('live_questions').select('*').eq('session_id', sessionId).order('order_index', { ascending: true });
+            questionsList = data || [];
+            renderQuestionsList();
+        }
+
+        function renderQuestionsList() {
+            const container = document.getElementById('questionsContainer');
+            if (questionsList.length === 0) {
+                container.innerHTML = `<div class="cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ยังไม่มีคำถาม กดปุ่ม <strong class="text-cyan-400">"+ เพิ่มคำถามใหม่"</strong> ด้านบนเพื่อเริ่มสร้างโจทย์</div>`;
+                return;
+            }
+
+            const typeBadges = {
+                multiple_choice: { label: 'ปรนัย (Multiple Choice)', color: 'cyan' },
+                matching: { label: 'จับคู่ (Matching)', color: 'pink' },
+                dropdown: { label: 'Dropdown เติมคำ', color: 'amber' },
+                fill_blank: { label: 'เติมคำสั้น (Short Answer)', color: 'emerald' },
+                poll: { label: 'Poll โหวต', color: 'purple' }
+            };
+
+            container.innerHTML = questionsList.map((q, idx) => {
+                const badge = typeBadges[q.question_type] || { label: q.question_type, color: 'cyan' };
+                const cfg = q.config || {};
+                let detailHtml = '';
+
+                if (q.question_type === 'multiple_choice' || q.question_type === 'poll') {
+                    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    detailHtml = (cfg.options || []).map((opt, i) => {
+                        const isCorr = q.question_type === 'multiple_choice' && String(cfg.correct_index) === String(i);
+                        return `<div class="px-3 py-1.5 rounded-lg border text-xs ${isCorr ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold' : 'bg-slate-900 border-slate-800'}">
+                            <strong>${labels[i] || i + 1}:</strong> ${renderMarkdown(opt)}
+                        </div>`;
+                    }).join('');
+                } else if (q.question_type === 'matching') {
+                    detailHtml = (cfg.pairs || []).map(p => `<div class="text-xs text-pink-300">🔗 ${escapeHtml(p.left)} ➔ <strong>${escapeHtml(p.right)}</strong></div>`).join('');
+                } else if (q.question_type === 'dropdown') {
+                    detailHtml = (cfg.blanks || []).map((b, i) => `<div class="text-xs text-amber-300">ช่อง ${i + 1}: <strong>✓ ${escapeHtml(b.answer)}</strong> (ตัวเลือก: ${escapeHtml(b.choices.join(', '))})</div>`).join('');
+                } else if (q.question_type === 'fill_blank') {
+                    detailHtml = `<div class="text-xs text-emerald-300">เฉลยที่ยอมรับ: <strong>${escapeHtml((cfg.accepted_answers || []).join(' / '))}</strong></div>`;
+                }
+
+                return `
+                    <div class="cyber-card p-5 rounded-2xl space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-cyber font-black text-cyan-400">ข้อที่ ${idx + 1}</span>
+                                <span class="px-2.5 py-0.5 rounded bg-${badge.color}-500/20 border border-${badge.color}-500/40 text-${badge.color}-300 text-xs font-bold">${badge.label}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-800 text-yellow-300 font-mono text-xs">${q.time_limit > 0 ? `${q.time_limit} วินาที` : 'ไม่จำกัดเวลา (กดหยุดเอง)'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="openQuestionEditorModal('${q.id}')" class="px-3 py-1 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 rounded-lg text-xs font-bold transition-all"><i class="fas fa-pen mr-1"></i> แก้ไข</button>
+                                <button onclick="deleteQuestion('${q.id}')" class="px-3 py-1 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded-lg text-xs font-bold transition-all"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="prose prose-invert max-w-none text-sm">${renderMarkdown(q.question_text)}</div>
+                        <div class="space-y-1.5 pt-1">${detailHtml}</div>
+                        ${cfg.explanation ? `<div class="text-xs text-slate-400 pt-2 border-t border-slate-800"><strong class="text-cyan-400">เฉลยอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Helper functions for Modal
+        window.switchEditorQType = function(type) {
+            ['secMC', 'secMatching', 'secDropdown', 'secFillBlank'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            if (type === 'multiple_choice' || type === 'poll') {
+                document.getElementById('secMC').classList.remove('hidden');
+                document.getElementById('mcCorrectNote').classList.toggle('hidden', type === 'poll');
+            } else if (type === 'matching') {
+                document.getElementById('secMatching').classList.remove('hidden');
+            } else if (type === 'dropdown') {
+                document.getElementById('secDropdown').classList.remove('hidden');
+            } else if (type === 'fill_blank') {
+                document.getElementById('secFillBlank').classList.remove('hidden');
+            }
+            updateLiveMdPreview();
+        };
+
+        window.updateLiveMdPreview = function() {
+            const raw = document.getElementById('edQText')?.value || '';
+            const prev = document.getElementById('edMdPreview');
+            if (prev) prev.innerHTML = renderMarkdown(raw);
+        };
+
+        window.insertMdHelper = function(snippet) {
+            const ta = document.getElementById('edQText');
+            if (!ta) return;
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = ta.value.substring(0, start) + snippet + ta.value.substring(end);
+            ta.focus();
+            updateLiveMdPreview();
+        };
+
+        window.addMcOptionRow = function(val = '', checked = false) {
+            const box = document.getElementById('mcOptionsBox');
+            const idx = box.children.length;
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-2 mc-opt-row';
+            div.innerHTML = `
+                <input type="radio" name="mcCorrectIdx" value="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-400">
+                <input type="text" class="mc-opt-val flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white" value="${escapeHtml(val)}" placeholder="ตัวเลือกที่ ${idx + 1} (รองรับ Markdown / $x^2$)">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-1.5"><i class="fas fa-times"></i></button>
+            `;
+            box.appendChild(div);
+        };
+
+        window.addMatchPairRow = function(left = '', right = '') {
+            const box = document.getElementById('matchPairsBox');
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-11 gap-2 items-center match-pair-row';
+            div.innerHTML = `
+                <input type="text" class="match-left col-span-5 px-3 py-1.5 bg-slate-900 border border-cyan-500/40 rounded-lg text-xs text-white" value="${escapeHtml(left)}" placeholder="ฝั่งซ้าย (โจทย์)">
+                <span class="col-span-1 text-center text-pink-400 font-bold">➔</span>
+                <input type="text" class="match-right col-span-4 px-3 py-1.5 bg-slate-900 border border-pink-500/40 rounded-lg text-xs text-yellow-300" value="${escapeHtml(right)}" placeholder="ฝั่งขวา (คู่ที่ถูก)">
+                <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-red-400"><i class="fas fa-times"></i></button>
+            `;
+            box.appendChild(div);
+        };
+
+        async function openQuestionEditorModal(editId = null) {
+            const existing = editId ? questionsList.find(q => q.id === editId) : null;
+            const qType = existing?.question_type || 'multiple_choice';
+            const cfg = existing?.config || {};
+
+            const { value: formRes } = await Swal.fire({
+                title: existing ? 'แก้ไขคำถาม' : 'สร้างคำถามใหม่ (Markdown)',
+                width: '760px',
+                background: '#0c101d',
+                color: '#f1f5f9',
+                didOpen: () => {
+                    switchEditorQType(qType);
+                    if (qType === 'multiple_choice' || qType === 'poll') {
+                        const opts = Array.isArray(cfg.options) && cfg.options.length > 0 ? cfg.options : ['', '', '', ''];
+                        opts.forEach((o, i) => addMcOptionRow(o, String(cfg.correct_index ?? '0') === String(i)));
+                    } else {
+                        ['', '', '', ''].forEach((o, i) => addMcOptionRow(o, i === 0));
+                    }
+
+                    if (qType === 'matching' && Array.isArray(cfg.pairs) && cfg.pairs.length > 0) {
+                        cfg.pairs.forEach(p => addMatchPairRow(p.left, p.right));
+                    } else {
+                        addMatchPairRow(); addMatchPairRow(); addMatchPairRow();
+                    }
+                },
+                html: `
+                    <div class="space-y-3 text-left text-xs max-h-[75vh] overflow-y-auto pr-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block font-bold text-cyan-400 mb-1">ประเภทโจทย์</label>
+                                <select id="edQType" onchange="switchEditorQType(this.value)" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-bold text-white">
+                                    <option value="multiple_choice" ${qType === 'multiple_choice' ? 'selected' : ''}>ปรนัย (Multiple Choice)</option>
+                                    <option value="matching" ${qType === 'matching' ? 'selected' : ''}>จับคู่ (Matching)</option>
+                                    <option value="dropdown" ${qType === 'dropdown' ? 'selected' : ''}>Dropdown เติมคำในช่องว่าง</option>
+                                    <option value="fill_blank" ${qType === 'fill_blank' ? 'selected' : ''}>เติมคำตอบสั้น (Short Answer)</option>
+                                    <option value="poll" ${qType === 'poll' ? 'selected' : ''}>Poll (โหวตไม่มีถูกผิด)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-yellow-300 mb-1">เวลาทำโจทย์ (วินาที)</label>
+                                <input type="number" id="edTimeLimit" min="0" value="${existing?.time_limit ?? 30}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono font-bold text-yellow-300" placeholder="0 = กดหยุดเอง">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-pink-400 mb-1">คะแนนเต็มข้อนี้</label>
+                                <input type="number" id="edBasePoints" min="0" value="${existing?.base_points ?? 1000}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono font-bold text-pink-400">
+                            </div>
+                        </div>
+
+                        <!-- Markdown Question Input -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center flex-wrap gap-1">
+                                <label class="font-bold text-cyan-300">เนื้อหาโจทย์ (รองรับ Markdown, ตาราง, สูตร $x^2$, รูปภาพ)</label>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="insertMdHelper('$x^2$')" class="px-2 py-0.5 bg-purple-600/30 border border-purple-500 rounded text-[10px] font-bold">$x^2$</button>
+                                    <button type="button" onclick="insertMdHelper('\\n| หัว 1 | หัว 2 |\\n| --- | --- |\\n| A | B |\\n')" class="px-2 py-0.5 bg-emerald-600/30 border border-emerald-500 rounded text-[10px] font-bold">ตาราง</button>
+                                    <button type="button" onclick="insertMdHelper(' [[คำตอบถูก|ตัวลวง1|ตัวลวง2]] ')" class="px-2 py-0.5 bg-amber-600/30 border border-amber-500 rounded text-[10px] font-bold">[[Dropdown]]</button>
+                                </div>
+                            </div>
+                            <textarea id="edQText" rows="4" oninput="updateLiveMdPreview()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono text-xs text-white" placeholder="พิมพ์คำถามด้วย Markdown...">${escapeHtml(existing?.question_text || '')}</textarea>
+                            <div id="edMdPreview" class="p-3 rounded-xl bg-slate-950 border border-cyan-500/30 prose prose-invert max-w-none text-xs max-h-40 overflow-y-auto">${renderMarkdown(existing?.question_text || '')}</div>
+                        </div>
+
+                        <!-- 1. MC / Poll -->
+                        <div id="secMC" class="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-cyan-400">รายการตัวเลือก <span id="mcCorrectNote" class="text-emerald-400">(ติ๊กวงกลมหน้าข้อที่เป็นเฉลย)</span></span>
+                                <button type="button" onclick="addMcOptionRow()" class="px-2.5 py-1 bg-cyan-600 text-slate-950 rounded-lg font-bold text-[10px]">+ เพิ่มตัวเลือก</button>
+                            </div>
+                            <div id="mcOptionsBox" class="space-y-2"></div>
+                        </div>
+
+                        <!-- 2. Matching -->
+                        <div id="secMatching" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/60 border border-pink-500/30">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-pink-400">กำหนดคู่ที่ถูกต้อง (ระบบจะสลับฝั่งขวาให้นักเรียนอัตโนมัติ)</span>
+                                <button type="button" onclick="addMatchPairRow()" class="px-2.5 py-1 bg-pink-600 text-white rounded-lg font-bold text-[10px]">+ เพิ่มคู่</button>
+                            </div>
+                            <div id="matchPairsBox" class="space-y-2"></div>
+                        </div>
+
+                        <!-- 3. Dropdown -->
+                        <div id="secDropdown" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 space-y-1">
+                            <div class="font-bold"><i class="fas fa-info-circle mr-1"></i> วิธีสร้าง Dropdown ในช่องโจทย์ด้านบน:</div>
+                            <p class="text-[11px]">พิมพ์ <code class="bg-slate-900 px-1.5 py-0.5 rounded text-yellow-300">[[คำตอบที่ถูก|ตัวลวง 1|ตัวลวง 2]]</code> แทรกในตำแหน่งที่ต้องการ (ตัวแรกสุดจะเป็นเฉลยเสมอ)</p>
+                        </div>
+
+                        <!-- 4. Fill Blank -->
+                        <div id="secFillBlank" class="hidden space-y-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40">
+                            <label class="block font-bold text-emerald-300">คำตอบที่ยอมรับ (คั่นด้วยเครื่องหมายจุลภาค , หากถูกได้หลายคำ)</label>
+                            <input type="text" id="edFbAnswers" value="${escapeHtml((cfg.accepted_answers || []).join(', '))}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold" placeholder="เช่น 100, ๑๐๐, 100 องศา">
+                            <input type="text" id="edFbUnit" value="${escapeHtml(cfg.unit || '')}" class="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-cyan-300" placeholder="หน่วยด้านหลังช่องตอบ (ถ้ามี) เช่น m/s, บาท">
+                        </div>
+
+                        <!-- Explanation (shown after reveal) -->
+                        <div>
+                            <label class="block font-bold text-emerald-400 mb-1">คำอธิบายเฉลย (แสดงหลังหมดเวลาตอบคำถาม - รองรับ Markdown)</label>
+                            <textarea id="edExplanation" rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" placeholder="อธิบายเหตุผลของคำตอบที่ถูกต้อง...">${escapeHtml(cfg.explanation || '')}</textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกคำถาม',
+                cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const type = document.getElementById('edQType').value;
+                    const qText = document.getElementById('edQText').value.trim();
+                    const timeLimit = Math.max(0, parseInt(document.getElementById('edTimeLimit').value, 10) || 0);
+                    const basePoints = Math.max(0, parseInt(document.getElementById('edBasePoints').value, 10) || 1000);
+                    const explanation = document.getElementById('edExplanation').value.trim();
+
+                    if (!qText) {
+                        Swal.showValidationMessage('กรุณากรอกเนื้อหาคำถาม');
+                        return false;
+                    }
+
+                    let config = { explanation };
+
+                    if (type === 'multiple_choice' || type === 'poll') {
+                        const rows = Array.from(document.querySelectorAll('.mc-opt-row'));
+                        const options = [];
+                        let correctIndex = 0;
+                        rows.forEach((r, idx) => {
+                            const val = r.querySelector('.mc-opt-val').value.trim();
+                            if (val) {
+                                if (r.querySelector('input[type="radio"]')?.checked) correctIndex = options.length;
+                                options.push(val);
+                            }
+                        });
+                        if (options.length < 2) {
+                            Swal.showValidationMessage('กรุณากรอกตัวเลือกอย่างน้อย 2 ข้อ');
+                            return false;
+                        }
+                        config.options = options;
+                        if (type === 'multiple_choice') config.correct_index = correctIndex;
+                    } else if (type === 'matching') {
+                        const rows = Array.from(document.querySelectorAll('.match-pair-row'));
+                        const pairs = rows.map(r => ({
+                            left: r.querySelector('.match-left').value.trim(),
+                            right: r.querySelector('.match-right').value.trim()
+                        })).filter(p => p.left && p.right);
+
+                        if (pairs.length < 2) {
+                            Swal.showValidationMessage('กรุณากำหนดคู่จับคู่อย่างน้อย 2 คู่');
+                            return false;
+                        }
+                        config.pairs = pairs;
+                    } else if (type === 'dropdown') {
+                        const blanks = [];
+                        const regex = /\[\[(.*?)\]\]/g;
+                        let m;
+                        while ((m = regex.exec(qText)) !== null) {
+                            const parts = m[1].split('|').map(s => s.trim()).filter(Boolean);
+                            if (parts.length >= 2) blanks.push({ answer: parts[0], choices: parts });
+                        }
+                        if (blanks.length === 0) {
+                            Swal.showValidationMessage('กรุณาแทรก [[คำตอบถูก|ตัวลวง1|ตัวลวง2]] อย่างน้อย 1 ช่องในโจทย์');
+                            return false;
+                        }
+                        config.blanks = blanks;
+                    } else if (type === 'fill_blank') {
+                        const ansRaw = document.getElementById('edFbAnswers').value;
+                        const accepted = ansRaw.split(',').map(s => s.trim()).filter(Boolean);
+                        if (accepted.length === 0) {
+                            Swal.showValidationMessage('กรุณาระบุเฉลยคำตอบอย่างน้อย 1 คำ');
+                            return false;
+                        }
+                        config.accepted_answers = accepted;
+                        config.unit = document.getElementById('edFbUnit').value.trim();
+                    }
+
+                    return {
+                        session_id: sessionId,
+                        order_index: existing ? existing.order_index : questionsList.length + 1,
+                        question_type: type,
+                        question_text: qText,
+                        config,
+                        time_limit: timeLimit,
+                        base_points: basePoints
+                    };
+                }
+            });
+
+            if (formRes) {
+                if (existing) {
+                    await db.from('live_questions').update(formRes).eq('id', existing.id);
+                } else {
+                    await db.from('live_questions').insert([formRes]);
+                }
+                await loadQuestions();
+            }
+        }
+
+        async function deleteQuestion(id) {
+            const res = await Swal.fire({
+                title: 'ลบคำถามข้อนี้?',
+                icon: 'warning',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ลบเลย'
+            });
+            if (res.isConfirmed) {
+                await db.from('live_questions').delete().eq('id', id);
+                await loadQuestions();
+            }
+        }
+
+        initEditor();
+    </script>
+</body>
+</html>
