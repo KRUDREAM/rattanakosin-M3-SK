@@ -31,7 +31,6 @@
 </head>
 <body class="min-h-screen pb-16">
 
-    <!-- Top Admin Navigation -->
     <nav class="border-b border-white/10 bg-slate-950/80 backdrop-blur-xl px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <a href="index.html" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition-all" title="กลับหน้าผู้เข้าร่วม">
@@ -44,9 +43,6 @@
         </div>
 
         <div class="flex items-center gap-2.5">
-            <a href="presenter.html" class="px-4 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400 text-amber-300 hover:text-slate-950 border border-amber-400/30 text-xs font-bold transition-all">
-                <i class="fas fa-tv mr-1.5"></i> เปิดหน้า Presenter ล่าสุด
-            </a>
             <button onclick="createNewDeckModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-extrabold text-xs shadow-lg transition-all">
                 <i class="fas fa-folder-plus mr-1.5"></i> สร้างชุดข้อสอบใหม่
             </button>
@@ -58,12 +54,12 @@
 
     <main class="max-w-6xl mx-auto p-6 space-y-8">
 
-        <!-- Section 1: Question Decks Library -->
+        <!-- Section 1: Decks Library -->
         <section class="space-y-4">
             <div class="flex justify-between items-end">
                 <div>
                     <h2 class="text-xl font-extrabold text-white">📚 คลังชุดข้อสอบทั้งหมด</h2>
-                    <p class="text-xs text-slate-400">เลือกชุดข้อสอบเพื่อเข้าไปเพิ่ม/แก้ไขคำถาม หรือเปิดฉายบนหน้า Presenter</p>
+                    <p class="text-xs text-slate-400">กดสร้างห้องสดใหม่จากชุดข้อสอบ เพื่อแยกเปิดจอโปรเจกเตอร์และจอมือถือคนควบคุม</p>
                 </div>
                 <span id="deckTotalBadge" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold text-sky-300">0 ชุด</span>
             </div>
@@ -71,14 +67,14 @@
             <div id="decksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- Section 2: Active Live Sessions History -->
+        <!-- Section 2: Active Live Rooms -->
         <section class="space-y-4 pt-4 border-t border-white/10">
             <div>
                 <h2 class="text-lg font-extrabold text-white">📡 ห้องนำเสนอสดที่เปิดไว้ (Live Rooms)</h2>
-                <p class="text-xs text-slate-400">กดกลับเข้าไปควบคุมหน้า Presenter ของห้องเดิมได้ทันที</p>
+                <p class="text-xs text-slate-400">เปิด <strong>จอฉาย (Projector)</strong> บนคอมพิวเตอร์กลาง และเปิด <strong>รีโมท (Controller)</strong> บนมือถือ/iPad ของคนคุม</p>
             </div>
 
-            <div id="sessionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <div id="sessionsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
 
     </main>
@@ -135,7 +131,6 @@
                 return;
             }
 
-            // Fetch question counts per deck
             const { data: allQs } = await db.from('live_questions').select('id, deck_id');
             const countMap = {};
             (allQs || []).forEach(q => {
@@ -167,8 +162,8 @@
                             <a href="studio.html?deck_id=${d.id}" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs text-center transition-all">
                                 <i class="fas fa-edit mr-1 text-sky-400"></i> แก้ไขโจทย์
                             </a>
-                            <button onclick="launchPresenterForDeck('${d.id}', '${escapeHtml(d.title)}')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-xs transition-all">
-                                <i class="fas fa-play mr-1"></i> เปิดนำเสนอ
+                            <button onclick="createLiveRoomForDeck('${d.id}', '${escapeHtml(d.title)}')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-slate-950 font-extrabold text-xs transition-all">
+                                <i class="fas fa-broadcast-tower mr-1"></i> สร้างห้องสด
                             </button>
                         </div>
                     </div>
@@ -232,7 +227,7 @@
             }
         }
 
-        async function launchPresenterForDeck(deckId, deckTitle) {
+        async function createLiveRoomForDeck(deckId, deckTitle) {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
             for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
@@ -241,7 +236,9 @@
                 title: deckTitle || 'Live Quiz Session',
                 room_code: code,
                 status: 'LOBBY',
-                active_deck_id: deckId
+                active_deck_id: deckId,
+                is_locked: false,
+                show_mini_qr: false
             }]).select().single();
 
             if (error || !newSess) {
@@ -249,11 +246,30 @@
                 return;
             }
 
-            window.location.href = `presenter.html?session_id=${newSess.id}&deck_id=${deckId}`;
+            await loadRecentSessions();
+            Swal.fire({
+                icon: 'success',
+                title: `สร้างห้อง ${code} สำเร็จ!`,
+                html: `
+                    <p class="text-xs text-slate-300 mb-4">เลือกหน้าจอที่ต้องการเปิดใช้งานได้เลย:</p>
+                    <div class="grid grid-cols-1 gap-2.5">
+                        <a href="presenter.html?session_id=${newSess.id}" target="_blank" class="py-3 px-4 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs block">
+                            <i class="fas fa-tv mr-1.5"></i> เปิดจอฉายโปรเจกเตอร์ (Presenter Stage)
+                        </a>
+                        <a href="controller.html?session_id=${newSess.id}" class="py-3 px-4 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs block">
+                            <i class="fas fa-gamepad mr-1.5"></i> เปิดรีโมทควบคุม (Host Controller)
+                        </a>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                background: '#111827',
+                color: '#fff'
+            });
         }
 
         async function loadRecentSessions() {
-            const { data: sessions } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(6);
+            const { data: sessions } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(8);
             const list = sessions || [];
             const box = document.getElementById('sessionsList');
 
@@ -263,21 +279,26 @@
             }
 
             box.innerHTML = list.map(s => `
-                <div class="glass-panel p-4 rounded-2xl flex justify-between items-center gap-3">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 font-display font-extrabold text-xs tracking-wider">${escapeHtml(s.room_code)}</span>
-                            <span class="font-bold text-sm text-white truncate max-w-[180px]">${escapeHtml(s.title)}</span>
+                <div class="glass-panel p-4 rounded-2xl space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 font-display font-extrabold text-xs tracking-wider">${escapeHtml(s.room_code)}</span>
+                                <span class="font-bold text-sm text-white truncate max-w-[200px]">${escapeHtml(s.title)}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-1">สถานะ: <span class="text-sky-300 font-semibold">${escapeHtml(s.status)}</span> ${s.is_locked ? '• 🔒 ล็อกห้อง' : ''}</div>
                         </div>
-                        <div class="text-[11px] text-slate-400 mt-1">สถานะ: ${escapeHtml(s.status)}</div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <a href="presenter.html?session_id=${s.id}${s.active_deck_id ? `&deck_id=${s.active_deck_id}` : ''}" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 font-bold text-xs transition-all">
-                            เข้าหน้า Presenter
-                        </a>
-                        <button onclick="deleteSession('${s.id}')" class="p-2 rounded-xl hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs">
+                        <button onclick="deleteSession('${s.id}')" class="p-2 rounded-xl hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs" title="ลบห้องนี้">
                             <i class="fas fa-trash"></i>
                         </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                        <a href="presenter.html?session_id=${s.id}" target="_blank" class="py-2 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 font-bold text-xs text-center transition-all">
+                            <i class="fas fa-tv mr-1"></i> จอโปรเจกเตอร์
+                        </a>
+                        <a href="controller.html?session_id=${s.id}" class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-400 text-emerald-300 hover:text-slate-950 font-bold text-xs text-center transition-all">
+                            <i class="fas fa-gamepad mr-1"></i> รีโมทควบคุม
+                        </a>
                     </div>
                 </div>
             `).join('');
