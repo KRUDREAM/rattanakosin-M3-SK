@@ -86,7 +86,7 @@
         <!-- 1. Steal 15% -->
         <button id="btnSkillSteal" onclick="openTargetPicker('STEAL')" class="p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-center transition-all">
             <div class="text-sm">🃏</div>
-            <div class="text-[10px] font-bold text-rose-300 leading-tight">Steal 15%</div>
+            <div class="text-[10px] font-bold text-rose-300 leading-tight">Steal &lt;=35%</div>
             <div id="lblSkillSteal" class="text-[9px] text-slate-300 font-semibold">1 สิทธิ์</div>
         </button>
 
@@ -444,7 +444,7 @@
                 return;
             }
 
-            const titleText = skillType === 'STEAL' ? '🃏 เลือกเป้าหมายเพื่อ Steal คะแนน 15%' : '🌀 เลือกเป้าหมายเพื่อส่งคลื่นกลับหัวจอ';
+            const titleText = skillType === 'STEAL' ? '🃏 เลือกเป้าหมายเพื่อ Steal คะแนน 10% - 35%' : '🌀 เลือกเป้าหมายเพื่อส่งคลื่นกลับหัวจอ';
             const listHtml = targets.map(t => {
                 const isProtected = sessionData.current_question_id && t.protected_question_id === sessionData.current_question_id;
                 return `
