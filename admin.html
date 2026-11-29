@@ -3,91 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CYBER-QUIZ // ADMIN & DECK MANAGER</title>
+    <title>CYBER-QUIZ // MULTI-DECK QUESTION STUDIO</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <style>
         body {
             font-family: 'Prompt', sans-serif;
-            background-color: #04060d;
+            background-color: #05070f;
             color: #f1f5f9;
             background-image: 
-                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.08), transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.08), transparent 40%),
                 linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            background-size: 32px 32px;
         }
         .font-cyber { font-family: 'Orbitron', sans-serif; }
         .cyber-card {
-            background: rgba(11, 15, 28, 0.94);
-            border: 1px solid rgba(0, 243, 255, 0.35);
-            box-shadow: 0 0 25px rgba(0, 243, 255, 0.08);
-            backdrop-filter: blur(14px);
+            background: rgba(12, 16, 29, 0.95);
+            border: 1px solid rgba(0, 243, 255, 0.3);
         }
-        .neon-cyan { text-shadow: 0 0 12px rgba(0, 243, 255, 0.6); }
+        .prose table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; border: 1px solid #00f3ff55; }
+        .prose th, .prose td { border: 1px solid #00f3ff44; padding: 0.4rem; }
+        .prose img { max-height: 220px; border-radius: 0.5rem; margin: 0.5rem auto; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen pb-20">
 
-    <!-- Top Navbar -->
     <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-pink-500/15 border border-pink-500 flex items-center justify-center text-pink-400">
-                <i class="fas fa-shield-halved text-lg"></i>
-            </div>
-            <div>
-                <h1 class="font-cyber text-base font-black text-cyan-400 neon-cyan tracking-wider">CYBER-QUIZ // DECK DASHBOARD</h1>
-                <p class="text-[11px] text-slate-400 font-mono">AUTHENTICATED CREATOR WORKSPACE</p>
-            </div>
-        </div>
-
         <div class="flex items-center gap-2.5 flex-wrap">
-            <a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">
-                <i class="fas fa-home mr-1 text-cyan-400"></i> หน้าแรก
+            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition-all">
+                <i class="fas fa-th-large mr-1 text-cyan-400"></i> คลังชุดข้อสอบ
             </a>
-            <span id="userEmailBadge" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
-                <i class="fas fa-user-check mr-1"></i> กำลังตรวจสอบ...
-            </span>
-            <button onclick="logoutUser()" class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-bold transition-all">
-                <i class="fas fa-sign-out-alt mr-1"></i> ออกจากระบบ
-            </button>
+            <a id="backToPresenterBtn" href="presenter.html" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 text-xs font-bold transition-all">
+                <i class="fas fa-play mr-1"></i> นำเสนอชุดนี้
+            </a>
+            <div class="ml-1">
+                <h1 class="font-cyber text-sm font-black text-cyan-400">QUESTION STUDIO // MARKDOWN EDITOR</h1>
+                <p class="text-[11px] text-slate-400">จัดการคำถามรายข้อ (Markdown + ตาราง + คณิตศาสตร์ $...$)</p>
+            </div>
         </div>
+        <button onclick="openQuestionEditorModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-lg">
+            <i class="fas fa-plus mr-1"></i> เพิ่มคำถามในชุดนี้
+        </button>
     </nav>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-6xl w-full mx-auto p-5 space-y-6">
-
-        <!-- Header Card -->
-        <div class="cyber-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-l-4 border-l-cyan-400">
-            <div>
-                <h2 class="text-xl font-black text-white">คลังชุดข้อสอบทั้งหมด (Quiz Decks)</h2>
-                <p class="text-xs text-slate-400 mt-0.5">สร้างชุดข้อสอบใหม่ แก้ไขโจทย์ หรือกด "เปิดนำเสนอสด" เพื่อสร้างห้องและแสดง QR Code ให้นักเรียนสแกน</p>
-            </div>
-            <button onclick="createNewDeckModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-lg">
-                <i class="fas fa-plus-circle mr-1.5"></i> สร้างชุดข้อสอบใหม่
-            </button>
-        </div>
-
-        <!-- Decks Grid -->
-        <div id="decksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="col-span-full text-center py-10 text-slate-400 text-xs">กำลังโหลดคลังชุดข้อสอบ...</div>
-        </div>
-
-        <!-- Active Live Sessions -->
-        <div class="cyber-card p-6 rounded-2xl space-y-4 border-l-4 border-l-pink-500">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <div>
-                    <h3 class="font-bold text-base text-pink-400"><i class="fas fa-satellite-dish mr-1.5"></i> ห้องถ่ายทอดสดล่าสุด (Live Sessions)</h3>
-                    <p class="text-xs text-slate-400">กลับเข้าควบคุมห้องเดิมที่เปิดไว้ หรือลบห้องที่ใช้งานเสร็จแล้ว</p>
+    <main class="max-w-5xl mx-auto p-5 space-y-5">
+        
+        <!-- Deck Manager Header Card -->
+        <section class="cyber-card p-5 rounded-2xl border-l-4 border-l-purple-500 space-y-3">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div class="space-y-0.5">
+                    <div class="font-cyber text-xs font-bold text-purple-400">ACTIVE DECK // ชุดคำถามที่กำลังจัดการ</div>
+                    <p class="text-xs text-slate-400">เลือกสลับชุดคำถาม หรือสร้างชุดใหม่สำหรับงานนำเสนอถัดไป</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="createNewDeckModal()" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-xs">
+                        <i class="fas fa-folder-plus mr-1"></i> สร้างชุดคำถามใหม่
+                    </button>
+                    <button onclick="renameCurrentDeckModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl font-bold text-xs">
+                        <i class="fas fa-pen mr-1"></i> เปลี่ยนชื่อชุด
+                    </button>
+                    <button onclick="deleteCurrentDeck()" class="px-3 py-1.5 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded-xl font-bold text-xs">
+                        <i class="fas fa-trash mr-1"></i> ลบชุดนี้
+                    </button>
                 </div>
             </div>
-            <div id="sessionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-        </div>
 
+            <div class="flex items-center gap-3">
+                <select id="editorDeckDropdown" onchange="selectDeck(this.value)" class="flex-1 px-4 py-2.5 bg-slate-950 border-2 border-purple-500/50 focus:border-purple-400 rounded-xl text-sm font-bold text-white outline-none">
+                    <option value="">กำลังโหลดชุดคำถาม...</option>
+                </select>
+                <span id="deckQuestionBadge" class="px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 font-cyber text-xs font-bold text-cyan-300 shrink-0">0 ข้อ</span>
+            </div>
+        </section>
+
+        <!-- Questions List -->
+        <div id="questionsContainer" class="space-y-3"></div>
     </main>
 
     <script>
@@ -95,152 +91,161 @@
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4anRhb3RoYm5wdHBmbXh1dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzc4OTksImV4cCI6MjExMTUxMzg5OX0.77TgjQEOrAjBMl-PMu7unX4WXKHsEVvkNVMrZg2C7O8';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('session_id');
+        let currentDeckId = urlParams.get('deck_id');
         let currentUser = null;
+        let decksList = [];
+        let questionsList = [];
+
+        function showError(title, err) {
+            console.error(title, err);
+            Swal.fire({
+                icon: 'error',
+                title: title,
+                text: err?.message || String(err),
+                background: '#0c101d',
+                color: '#fff'
+            });
+        }
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
-        async function initAdminPage() {
-            const { data: { session } } = await db.auth.getSession();
-            if (!session || !session.user) {
+        function renderMarkdown(rawText) {
+            let text = String(rawText || '');
+            const mathTokens = [];
+            text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$$${tex}$$`); }
+                return `@@MATH${idx}@@`;
+            }).replace(/(?<!\\)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)/g, (_, tex) => {
+                const idx = mathTokens.length;
+                try { mathTokens.push(katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false })); }
+                catch (e) { mathTokens.push(`$${tex}$`); }
+                return `@@MATH${idx}@@`;
+            });
+            marked.setOptions({ breaks: true, gfm: true });
+            let html = marked.parse(text);
+            return html.replace(/@@MATH(\d+)@@/g, (_, i) => mathTokens[Number(i)] || '');
+        }
+
+        async function initEditor() {
+            const { data: { session }, error } = await db.auth.getSession();
+            if (error || !session || !session.user) {
                 window.location.replace('index.html');
                 return;
             }
             currentUser = session.user;
-            document.getElementById('userEmailBadge').innerHTML = `<i class="fas fa-user-check mr-1"></i> ${escapeHtml(currentUser.email)}`;
-
-            await loadDecksGrid();
-            await loadRecentSessions();
+            await loadDecks();
         }
 
-        async function logoutUser() {
-            await db.auth.signOut();
-            window.location.replace('index.html');
-        }
-
-        async function loadDecksGrid() {
-            const { data: decks } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
-            const { data: questions } = await db.from('live_questions').select('id, deck_id');
-
-            const countMap = {};
-            (questions || []).forEach(q => {
-                countMap[q.deck_id] = (countMap[q.deck_id] || 0) + 1;
-            });
-
-            const grid = document.getElementById('decksGrid');
-            if (!decks || decks.length === 0) {
-                grid.innerHTML = `<div class="col-span-full cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ยังไม่มีชุดข้อสอบ กดปุ่ม <strong class="text-cyan-400">"+ สร้างชุดข้อสอบใหม่"</strong> ด้านบนได้เลย</div>`;
+        async function loadDecks() {
+            const { data, error } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
+            if (error) {
+                showError('โหลดรายการชุดข้อสอบไม่สำเร็จ', error);
                 return;
             }
+            decksList = data || [];
 
-            grid.innerHTML = decks.map(deck => {
-                const qCount = countMap[deck.id] || 0;
-                const dateStr = new Date(deck.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-                return `
-                    <div class="cyber-card p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-cyan-400 transition-all">
-                        <div class="space-y-2">
-                            <div class="flex justify-between items-start gap-2">
-                                <span class="px-2.5 py-0.5 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 font-cyber text-[10px] font-bold">
-                                    ${qCount} QUESTIONS
-                                </span>
-                                <span class="text-[11px] text-slate-400 font-mono">${dateStr}</span>
-                            </div>
-                            <h3 class="font-bold text-base text-white leading-snug">${escapeHtml(deck.title)}</h3>
-                            ${deck.description ? `<p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(deck.description)}</p>` : ''}
-                            <div class="text-[11px] text-cyan-400/80"><i class="fas fa-user-edit mr-1"></i> โดย: ${escapeHtml(deck.created_by || 'Admin')}</div>
-                        </div>
+            if (decksList.length === 0) {
+                const { data: created, error: createErr } = await db.from('live_decks')
+                    .insert([{ title: 'ชุดคำถามชุดที่ 1', created_by: currentUser?.email || 'Admin' }])
+                    .select()
+                    .single();
+                if (createErr) {
+                    showError('สร้างชุดคำถามเริ่มต้นไม่สำเร็จ', createErr);
+                    return;
+                }
+                if (created) decksList = [created];
+            }
 
-                        <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
-                            <div class="grid grid-cols-2 gap-2">
-                                <a href="editor.html?deck_id=${deck.id}" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-purple-600 text-white font-bold text-xs text-center transition-all">
-                                    <i class="fas fa-edit mr-1"></i> แก้ไขโจทย์
-                                </a>
-                                <button onclick="launchSessionWithDeck('${deck.id}', '${escapeHtml(deck.title)}')" class="py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition-all">
-                                    <i class="fas fa-play mr-1"></i> เปิดนำเสนอสด
-                                </button>
-                            </div>
-                            <button onclick="deleteDeck('${deck.id}', '${escapeHtml(deck.title)}')" class="w-full py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/25 text-red-400 text-[11px] font-bold transition-all">
-                                <i class="fas fa-trash mr-1"></i> ลบชุดข้อสอบนี้
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            if (!currentDeckId || !decksList.some(d => d.id === currentDeckId)) {
+                currentDeckId = decksList[0].id;
+            }
+
+            const dropdown = document.getElementById('editorDeckDropdown');
+            dropdown.innerHTML = decksList.map(d => `
+                <option value="${d.id}" ${d.id === currentDeckId ? 'selected' : ''}>📂 ${escapeHtml(d.title)}</option>
+            `).join('');
+
+            updateNavLinks();
+            await loadQuestions();
+        }
+
+        function updateNavLinks() {
+            const backUrl = sessionId
+                ? `presenter.html?session_id=${sessionId}&deck_id=${currentDeckId}`
+                : `presenter.html?deck_id=${currentDeckId}`;
+            document.getElementById('backToPresenterBtn').href = backUrl;
+        }
+
+        async function selectDeck(deckId) {
+            currentDeckId = deckId;
+            updateNavLinks();
+            await loadQuestions();
         }
 
         async function createNewDeckModal() {
-            const { value: formVal } = await Swal.fire({
-                title: 'สร้างชุดข้อสอบใหม่',
-                width: '520px',
+            const { value: title } = await Swal.fire({
+                title: 'สร้างชุดคำถามใหม่',
+                input: 'text',
+                inputLabel: 'ชื่อชุดคำถาม / ชื่องานนำเสนอ',
+                inputPlaceholder: 'เช่น งานสัมมนา AI 2026 หรือ บทที่ 4 อัลกอริทึม',
                 background: '#0c101d',
                 color: '#fff',
-                html: `
-                    <div class="space-y-3 text-left text-xs">
-                        <div>
-                            <label class="block font-bold text-cyan-300 mb-1">ชื่อชุดข้อสอบ / หัวข้องานนำเสนอ</label>
-                            <input id="newDeckTitle" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold" placeholder="เช่น วิทยาการคำนวณ ม.4 บทที่ 2">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-400 mb-1">คำอธิบายเพิ่มเติม (ถ้ามี)</label>
-                            <textarea id="newDeckDesc" rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white" placeholder="รายละเอียดสั้นๆ ของชุดข้อสอบ..."></textarea>
-                        </div>
-                    </div>
-                `,
                 showCancelButton: true,
-                confirmButtonText: 'สร้างและเพิ่มคำถาม',
-                preConfirm: () => {
-                    const title = document.getElementById('newDeckTitle').value.trim();
-                    if (!title) {
-                        Swal.showValidationMessage('กรุณากรอกชื่อชุดข้อสอบ');
-                        return false;
-                    }
-                    return {
-                        title,
-                        description: document.getElementById('newDeckDesc').value.trim(),
-                        created_by: currentUser?.email || 'Admin'
-                    };
-                }
+                confirmButtonText: 'สร้างชุดคำถาม'
             });
-
-            if (formVal) {
-                const { data: created, error } = await db.from('live_decks').insert([formVal]).select().single();
-                if (!error && created) {
-                    window.location.href = `editor.html?deck_id=${created.id}`;
+            if (title && title.trim()) {
+                const { data: newDeck, error } = await db.from('live_decks')
+                    .insert([{ title: title.trim(), created_by: currentUser?.email || 'Admin' }])
+                    .select()
+                    .single();
+                if (error) {
+                    showError('สร้างชุดคำถามไม่สำเร็จ', error);
+                    return;
+                }
+                if (newDeck) {
+                    currentDeckId = newDeck.id;
+                    await loadDecks();
                 }
             }
         }
 
-        function generateRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-            return code;
+        async function renameCurrentDeckModal() {
+            const currentDeck = decksList.find(d => d.id === currentDeckId);
+            if (!currentDeck) return;
+
+            const { value: newTitle } = await Swal.fire({
+                title: 'เปลี่ยนชื่อชุดคำถาม',
+                input: 'text',
+                inputValue: currentDeck.title,
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกชื่อใหม่'
+            });
+            if (newTitle && newTitle.trim()) {
+                const { error } = await db.from('live_decks').update({ title: newTitle.trim() }).eq('id', currentDeckId);
+                if (error) {
+                    showError('เปลี่ยนชื่อชุดไม่สำเร็จ', error);
+                    return;
+                }
+                await loadDecks();
+            }
         }
 
-        async function launchSessionWithDeck(deckId, deckTitle) {
-            Swal.fire({ title: 'กำลังเปิดห้องถ่ายทอดสด...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
-
-            const roomCode = generateRoomCode();
-            const { data: newSess, error } = await db.from('live_sessions').insert([{
-                title: deckTitle,
-                room_code: roomCode,
-                status: 'LOBBY',
-                active_deck_id: deckId
-            }]).select().single();
-
-            if (error || !newSess) {
-                Swal.fire({ icon: 'error', title: 'เปิดห้องไม่สำเร็จ', text: error?.message, background: '#0c101d', color: '#fff' });
+        async function deleteCurrentDeck() {
+            if (decksList.length <= 1) {
+                Swal.fire({ icon: 'info', title: 'ไม่สามารถลบได้', text: 'ต้องมีชุดคำถามอย่างน้อย 1 ชุดในระบบ', background: '#0c101d', color: '#fff' });
                 return;
             }
-
-            window.location.href = `presenter.html?session_id=${newSess.id}&deck_id=${deckId}`;
-        }
-
-        async function deleteDeck(deckId, title) {
             const res = await Swal.fire({
-                title: `ลบชุดข้อสอบ "${title}"?`,
-                text: 'คำถามทั้งหมดในชุดนี้จะถูกลบถาวร',
+                title: 'ลบชุดคำถามนี้?',
+                text: 'คำถามทั้งหมดที่อยู่ในชุดนี้จะถูกลบออกด้วย',
                 icon: 'warning',
                 background: '#0c101d',
                 color: '#fff',
@@ -249,42 +254,368 @@
                 confirmButtonText: 'ยืนยันลบ'
             });
             if (res.isConfirmed) {
-                await db.from('live_decks').delete().eq('id', deckId);
-                await loadDecksGrid();
+                const { error } = await db.from('live_decks').delete().eq('id', currentDeckId);
+                if (error) {
+                    showError('ลบชุดคำถามไม่สำเร็จ', error);
+                    return;
+                }
+                currentDeckId = null;
+                await loadDecks();
             }
         }
 
-        async function loadRecentSessions() {
-            const { data: sessions } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(8);
-            const listEl = document.getElementById('sessionsList');
-            if (!sessions || sessions.length === 0) {
-                listEl.innerHTML = `<div class="text-xs text-slate-400">ยังไม่มีห้องถ่ายทอดสด</div>`;
+        async function loadQuestions() {
+            if (!currentDeckId) return;
+            const { data, error } = await db.from('live_questions').select('*').eq('deck_id', currentDeckId).order('order_index', { ascending: true });
+            if (error) {
+                showError('โหลดคำถามไม่สำเร็จ', error);
+                return;
+            }
+            questionsList = data || [];
+            document.getElementById('deckQuestionBadge').textContent = `${questionsList.length} ข้อ`;
+            renderQuestionsList();
+        }
+
+        function renderQuestionsList() {
+            const container = document.getElementById('questionsContainer');
+            if (questionsList.length === 0) {
+                container.innerHTML = `<div class="cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ชุดคำถามนี้ยังว่างอยู่ กดปุ่ม <strong class="text-cyan-400">"+ เพิ่มคำถามในชุดนี้"</strong> ด้านบนเพื่อเริ่มสร้างโจทย์</div>`;
                 return;
             }
 
-            listEl.innerHTML = sessions.map(s => `
-                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex justify-between items-center gap-2">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-cyber font-bold text-xs">${escapeHtml(s.room_code)}</span>
-                            <span class="font-bold text-xs text-white truncate">${escapeHtml(s.title)}</span>
+            const typeBadges = {
+                multiple_choice: { label: 'ปรนัย (Multiple Choice)', color: 'cyan' },
+                matching: { label: 'จับคู่ (Matching)', color: 'pink' },
+                dropdown: { label: 'Dropdown เติมคำ', color: 'amber' },
+                fill_blank: { label: 'เติมคำสั้น (Short Answer)', color: 'emerald' },
+                poll: { label: 'Poll โหวต', color: 'purple' }
+            };
+
+            container.innerHTML = questionsList.map((q, idx) => {
+                const badge = typeBadges[q.question_type] || { label: q.question_type, color: 'cyan' };
+                const cfg = q.config || {};
+                let detailHtml = '';
+
+                if (q.question_type === 'multiple_choice' || q.question_type === 'poll') {
+                    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    detailHtml = (cfg.options || []).map((opt, i) => {
+                        const isCorr = q.question_type === 'multiple_choice' && String(cfg.correct_index) === String(i);
+                        return `<div class="px-3 py-1.5 rounded-lg border text-xs ${isCorr ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold' : 'bg-slate-900 border-slate-800'}">
+                            <strong>${labels[i] || i + 1}:</strong> ${renderMarkdown(opt)}
+                        </div>`;
+                    }).join('');
+                } else if (q.question_type === 'matching') {
+                    detailHtml = (cfg.pairs || []).map(p => `<div class="text-xs text-pink-300">🔗 ${escapeHtml(p.left)} ➔ <strong>${escapeHtml(p.right)}</strong></div>`).join('');
+                } else if (q.question_type === 'dropdown') {
+                    detailHtml = (cfg.blanks || []).map((b, i) => `<div class="text-xs text-amber-300">ช่อง ${i + 1}: <strong>✓ ${escapeHtml(b.answer)}</strong> (ตัวเลือก: ${escapeHtml(b.choices.join(', '))})</div>`).join('');
+                } else if (q.question_type === 'fill_blank') {
+                    detailHtml = `<div class="text-xs text-emerald-300">เฉลยที่ยอมรับ: <strong>${escapeHtml((cfg.accepted_answers || []).join(' / '))}</strong></div>`;
+                }
+
+                return `
+                    <div class="cyber-card p-5 rounded-2xl space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-cyber font-black text-cyan-400">ข้อที่ ${idx + 1}</span>
+                                <span class="px-2.5 py-0.5 rounded bg-${badge.color}-500/20 border border-${badge.color}-500/40 text-${badge.color}-300 text-xs font-bold">${badge.label}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-800 text-yellow-300 font-mono text-xs">${q.time_limit > 0 ? `${q.time_limit} วินาที` : 'ไม่จำกัดเวลา (กดหยุดเอง)'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="openQuestionEditorModal('${q.id}')" class="px-3 py-1 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 rounded-lg text-xs font-bold transition-all"><i class="fas fa-pen mr-1"></i> แก้ไข</button>
+                                <button onclick="deleteQuestion('${q.id}')" class="px-3 py-1 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded-lg text-xs font-bold transition-all"><i class="fas fa-trash"></i></button>
+                            </div>
                         </div>
-                        <div class="text-[10px] text-slate-400 mt-1">สถานะ: ${escapeHtml(s.status)}</div>
+                        <div class="prose prose-invert max-w-none text-sm">${renderMarkdown(q.question_text)}</div>
+                        <div class="space-y-1.5 pt-1">${detailHtml}</div>
+                        ${cfg.explanation ? `<div class="text-xs text-slate-400 pt-2 border-t border-slate-800"><strong class="text-cyan-400">เฉลยอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
                     </div>
-                    <div class="flex gap-1.5 shrink-0">
-                        <a href="presenter.html?session_id=${s.id}" class="px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 rounded-lg text-xs font-bold transition-all">เปิดห้อง</a>
-                        <button onclick="deleteSession('${s.id}')" class="px-2.5 py-1.5 bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white rounded-lg text-xs font-bold transition-all"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
-        async function deleteSession(sessId) {
-            await db.from('live_sessions').delete().eq('id', sessId);
-            await loadRecentSessions();
+        window.switchEditorQType = function(type) {
+            ['secMC', 'secMatching', 'secDropdown', 'secFillBlank'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            if (type === 'multiple_choice' || type === 'poll') {
+                document.getElementById('secMC')?.classList.remove('hidden');
+                document.getElementById('mcCorrectNote')?.classList.toggle('hidden', type === 'poll');
+            } else if (type === 'matching') {
+                document.getElementById('secMatching')?.classList.remove('hidden');
+            } else if (type === 'dropdown') {
+                document.getElementById('secDropdown')?.classList.remove('hidden');
+            } else if (type === 'fill_blank') {
+                document.getElementById('secFillBlank')?.classList.remove('hidden');
+            }
+            updateLiveMdPreview();
+        };
+
+        window.updateLiveMdPreview = function() {
+            const raw = document.getElementById('edQText')?.value || '';
+            const prev = document.getElementById('edMdPreview');
+            if (prev) prev.innerHTML = renderMarkdown(raw);
+        };
+
+        window.insertMdHelper = function(snippet) {
+            const ta = document.getElementById('edQText');
+            if (!ta) return;
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = ta.value.substring(0, start) + snippet + ta.value.substring(end);
+            ta.focus();
+            updateLiveMdPreview();
+        };
+
+        window.addMcOptionRow = function(val = '', checked = false) {
+            const box = document.getElementById('mcOptionsBox');
+            if (!box) return;
+            const idx = box.children.length;
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-2 mc-opt-row';
+            div.innerHTML = `
+                <input type="radio" name="mcCorrectIdx" value="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-400">
+                <input type="text" class="mc-opt-val flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white" value="${escapeHtml(val)}" placeholder="ตัวเลือกที่ ${idx + 1} (รองรับ Markdown / $x^2$)">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-1.5"><i class="fas fa-times"></i></button>
+            `;
+            box.appendChild(div);
+        };
+
+        window.addMatchPairRow = function(left = '', right = '') {
+            const box = document.getElementById('matchPairsBox');
+            if (!box) return;
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-11 gap-2 items-center match-pair-row';
+            div.innerHTML = `
+                <input type="text" class="match-left col-span-5 px-3 py-1.5 bg-slate-900 border border-cyan-500/40 rounded-lg text-xs text-white" value="${escapeHtml(left)}" placeholder="ฝั่งซ้าย (โจทย์)">
+                <span class="col-span-1 text-center text-pink-400 font-bold">➔</span>
+                <input type="text" class="match-right col-span-4 px-3 py-1.5 bg-slate-900 border border-pink-500/40 rounded-lg text-xs text-yellow-300" value="${escapeHtml(right)}" placeholder="ฝั่งขวา (คู่ที่ถูก)">
+                <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-red-400"><i class="fas fa-times"></i></button>
+            `;
+            box.appendChild(div);
+        };
+
+        async function openQuestionEditorModal(editId = null) {
+            if (!currentDeckId) {
+                await loadDecks();
+                if (!currentDeckId) return;
+            }
+
+            const existing = editId ? questionsList.find(q => q.id === editId) : null;
+            const qType = existing?.question_type || 'multiple_choice';
+            const cfg = existing?.config || {};
+
+            const { value: formRes } = await Swal.fire({
+                title: existing ? 'แก้ไขคำถาม' : 'สร้างคำถามใหม่ (Markdown)',
+                width: '760px',
+                background: '#0c101d',
+                color: '#f1f5f9',
+                didOpen: () => {
+                    switchEditorQType(qType);
+                    if (qType === 'multiple_choice' || qType === 'poll') {
+                        const opts = Array.isArray(cfg.options) && cfg.options.length > 0 ? cfg.options : ['', '', '', ''];
+                        opts.forEach((o, i) => addMcOptionRow(o, String(cfg.correct_index ?? '0') === String(i)));
+                    } else {
+                        ['', '', '', ''].forEach((o, i) => addMcOptionRow(o, i === 0));
+                    }
+
+                    if (qType === 'matching' && Array.isArray(cfg.pairs) && cfg.pairs.length > 0) {
+                        cfg.pairs.forEach(p => addMatchPairRow(p.left, p.right));
+                    } else {
+                        addMatchPairRow(); addMatchPairRow(); addMatchPairRow();
+                    }
+                },
+                html: `
+                    <div class="space-y-3 text-left text-xs max-h-[75vh] overflow-y-auto pr-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block font-bold text-cyan-400 mb-1">ประเภทโจทย์</label>
+                                <select id="edQType" onchange="switchEditorQType(this.value)" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-bold text-white">
+                                    <option value="multiple_choice" ${qType === 'multiple_choice' ? 'selected' : ''}>ปรนัย (Multiple Choice)</option>
+                                    <option value="matching" ${qType === 'matching' ? 'selected' : ''}>จับคู่ (Matching)</option>
+                                    <option value="dropdown" ${qType === 'dropdown' ? 'selected' : ''}>Dropdown เติมคำในช่องว่าง</option>
+                                    <option value="fill_blank" ${qType === 'fill_blank' ? 'selected' : ''}>เติมคำตอบสั้น (Short Answer)</option>
+                                    <option value="poll" ${qType === 'poll' ? 'selected' : ''}>Poll (โหวตไม่มีถูกผิด)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-yellow-300 mb-1">เวลาทำโจทย์ (วินาที)</label>
+                                <input type="number" id="edTimeLimit" min="0" value="${existing?.time_limit ?? 30}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono font-bold text-yellow-300" placeholder="0 = กดหยุดเอง">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-pink-400 mb-1">คะแนนเต็มข้อนี้</label>
+                                <input type="number" id="edBasePoints" min="0" value="${existing?.base_points ?? 1000}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono font-bold text-pink-400">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center flex-wrap gap-1">
+                                <label class="font-bold text-cyan-300">เนื้อหาโจทย์ (รองรับ Markdown, ตาราง, สูตร $x^2$, รูปภาพ)</label>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="insertMdHelper('$x^2$')" class="px-2 py-0.5 bg-purple-600/30 border border-purple-500 rounded text-[10px] font-bold">$x^2$</button>
+                                    <button type="button" onclick="insertMdHelper('\\n| หัว 1 | หัว 2 |\\n| --- | --- |\\n| A | B |\\n')" class="px-2 py-0.5 bg-emerald-600/30 border border-emerald-500 rounded text-[10px] font-bold">ตาราง</button>
+                                    <button type="button" onclick="insertMdHelper(' [[คำตอบถูก|ตัวลวง1|ตัวลวง2]] ')" class="px-2 py-0.5 bg-amber-600/30 border border-amber-500 rounded text-[10px] font-bold">[[Dropdown]]</button>
+                                </div>
+                            </div>
+                            <textarea id="edQText" rows="4" oninput="updateLiveMdPreview()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl font-mono text-xs text-white" placeholder="พิมพ์คำถามด้วย Markdown...">${escapeHtml(existing?.question_text || '')}</textarea>
+                            <div id="edMdPreview" class="p-3 rounded-xl bg-slate-950 border border-cyan-500/30 prose prose-invert max-w-none text-xs max-h-40 overflow-y-auto">${renderMarkdown(existing?.question_text || '')}</div>
+                        </div>
+
+                        <div id="secMC" class="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-cyan-400">รายการตัวเลือก <span id="mcCorrectNote" class="text-emerald-400">(ติ๊กวงกลมหน้าข้อที่เป็นเฉลย)</span></span>
+                                <button type="button" onclick="addMcOptionRow()" class="px-2.5 py-1 bg-cyan-600 text-slate-950 rounded-lg font-bold text-[10px]">+ เพิ่มตัวเลือก</button>
+                            </div>
+                            <div id="mcOptionsBox" class="space-y-2"></div>
+                        </div>
+
+                        <div id="secMatching" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/60 border border-pink-500/30">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-pink-400">กำหนดคู่ที่ถูกต้อง (ระบบจะสลับฝั่งขวาให้นักเรียนอัตโนมัติ)</span>
+                                <button type="button" onclick="addMatchPairRow()" class="px-2.5 py-1 bg-pink-600 text-white rounded-lg font-bold text-[10px]">+ เพิ่มคู่</button>
+                            </div>
+                            <div id="matchPairsBox" class="space-y-2"></div>
+                        </div>
+
+                        <div id="secDropdown" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 space-y-1">
+                            <div class="font-bold"><i class="fas fa-info-circle mr-1"></i> วิธีสร้าง Dropdown ในช่องโจทย์ด้านบน:</div>
+                            <p class="text-[11px]">พิมพ์ <code class="bg-slate-900 px-1.5 py-0.5 rounded text-yellow-300">[[คำตอบที่ถูก|ตัวลวง 1|ตัวลวง 2]]</code> แทรกในตำแหน่งที่ต้องการ (ตัวแรกสุดจะเป็นเฉลยเสมอ)</p>
+                        </div>
+
+                        <div id="secFillBlank" class="hidden space-y-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40">
+                            <label class="block font-bold text-emerald-300">คำตอบที่ยอมรับ (คั่นด้วยเครื่องหมายจุลภาค , หากถูกได้หลายคำ)</label>
+                            <input type="text" id="edFbAnswers" value="${escapeHtml((cfg.accepted_answers || []).join(', '))}" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold" placeholder="เช่น 100, ๑๐๐, 100 องศา">
+                            <input type="text" id="edFbUnit" value="${escapeHtml(cfg.unit || '')}" class="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-cyan-300" placeholder="หน่วยด้านหลังช่องตอบ (ถ้ามี) เช่น m/s, บาท">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-emerald-400 mb-1">คำอธิบายเฉลย (แสดงหลังหมดเวลาตอบคำถาม - รองรับ Markdown)</label>
+                            <textarea id="edExplanation" rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" placeholder="อธิบายเหตุผลของคำตอบที่ถูกต้อง...">${escapeHtml(cfg.explanation || '')}</textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกคำถาม',
+                cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const type = document.getElementById('edQType').value;
+                    const qText = document.getElementById('edQText').value.trim();
+                    const timeLimit = Math.max(0, parseInt(document.getElementById('edTimeLimit').value, 10) || 0);
+                    const basePoints = Math.max(0, parseInt(document.getElementById('edBasePoints').value, 10) || 1000);
+                    const explanation = document.getElementById('edExplanation').value.trim();
+
+                    if (!qText) {
+                        Swal.showValidationMessage('กรุณากรอกเนื้อหาคำถาม');
+                        return false;
+                    }
+
+                    let config = { explanation };
+
+                    if (type === 'multiple_choice' || type === 'poll') {
+                        const rows = Array.from(document.querySelectorAll('.mc-opt-row'));
+                        const options = [];
+                        let correctIndex = 0;
+                        rows.forEach((r) => {
+                            const val = r.querySelector('.mc-opt-val').value.trim();
+                            if (val) {
+                                if (r.querySelector('input[type="radio"]')?.checked) correctIndex = options.length;
+                                options.push(val);
+                            }
+                        });
+                        if (options.length < 2) {
+                            Swal.showValidationMessage('กรุณากรอกตัวเลือกอย่างน้อย 2 ข้อ');
+                            return false;
+                        }
+                        config.options = options;
+                        if (type === 'multiple_choice') config.correct_index = correctIndex;
+                    } else if (type === 'matching') {
+                        const rows = Array.from(document.querySelectorAll('.match-pair-row'));
+                        const pairs = rows.map(r => ({
+                            left: r.querySelector('.match-left').value.trim(),
+                            right: r.querySelector('.match-right').value.trim()
+                        })).filter(p => p.left && p.right);
+
+                        if (pairs.length < 2) {
+                            Swal.showValidationMessage('กรุณากำหนดคู่จับคู่อย่างน้อย 2 คู่');
+                            return false;
+                        }
+                        config.pairs = pairs;
+                    } else if (type === 'dropdown') {
+                        const blanks = [];
+                        const regex = /\[\[(.*?)\]\]/g;
+                        let m;
+                        while ((m = regex.exec(qText)) !== null) {
+                            const parts = m[1].split('|').map(s => s.trim()).filter(Boolean);
+                            if (parts.length >= 2) blanks.push({ answer: parts[0], choices: parts });
+                        }
+                        if (blanks.length === 0) {
+                            Swal.showValidationMessage('กรุณาแทรก [[คำตอบถูก|ตัวลวง1|ตัวลวง2]] อย่างน้อย 1 ช่องในโจทย์');
+                            return false;
+                        }
+                        config.blanks = blanks;
+                    } else if (type === 'fill_blank') {
+                        const ansRaw = document.getElementById('edFbAnswers').value;
+                        const accepted = ansRaw.split(',').map(s => s.trim()).filter(Boolean);
+                        if (accepted.length === 0) {
+                            Swal.showValidationMessage('กรุณาระบุเฉลยคำตอบอย่างน้อย 1 คำ');
+                            return false;
+                        }
+                        config.accepted_answers = accepted;
+                        config.unit = document.getElementById('edFbUnit').value.trim();
+                    }
+
+                    return {
+                        deck_id: currentDeckId,
+                        order_index: existing ? existing.order_index : questionsList.length + 1,
+                        question_type: type,
+                        question_text: qText,
+                        config,
+                        time_limit: timeLimit,
+                        base_points: basePoints
+                    };
+                }
+            });
+
+            if (formRes) {
+                Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
+                let result;
+                if (existing) {
+                    result = await db.from('live_questions').update(formRes).eq('id', existing.id);
+                } else {
+                    result = await db.from('live_questions').insert([formRes]);
+                }
+
+                if (result.error) {
+                    showError('บันทึกคำถามไม่สำเร็จ', result.error);
+                    return;
+                }
+
+                Swal.fire({ icon: 'success', title: 'บันทึกเรียบร้อย!', timer: 1000, showConfirmButton: false, background: '#0c101d', color: '#fff' });
+                await loadQuestions();
+            }
         }
 
-        initAdminPage();
+        async function deleteQuestion(id) {
+            const res = await Swal.fire({
+                title: 'ลบคำถามข้อนี้?',
+                icon: 'warning',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ลบเลย'
+            });
+            if (res.isConfirmed) {
+                const { error } = await db.from('live_questions').delete().eq('id', id);
+                if (error) {
+                    showError('ลบคำถามไม่สำเร็จ', error);
+                    return;
+                }
+                await loadQuestions();
+            }
+        }
+
+        initEditor();
     </script>
 </body>
 </html>
