@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-QUIZ // ADMIN & CREATOR PORTAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #04060d;
+            color: #f1f5f9;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.08), transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.08), transparent 40%),
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+        }
+        .font-cyber { font-family: 'Orbitron', sans-serif; }
+        .cyber-card {
+            background: rgba(11, 15, 28, 0.94);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.08);
+            backdrop-filter: blur(14px);
+        }
+        .cyber-btn {
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s ease;
+        }
+        .neon-cyan { text-shadow: 0 0 12px rgba(0, 243, 255, 0.6); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navbar -->
+    <nav class="border-b border-cyan-500/30 bg-slate-950/90 backdrop-blur-md px-6 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-pink-500/15 border border-pink-500 flex items-center justify-center text-pink-400">
+                <i class="fas fa-shield-halved text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-cyber text-base font-black text-cyan-400 neon-cyan tracking-wider">CYBER-QUIZ // ADMIN GATEWAY</h1>
+                <p class="text-[11px] text-slate-400 font-mono">DECK MANAGEMENT & AUTHORIZATION PORTAL</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+            <a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">
+                <i class="fas fa-user-graduate mr-1 text-cyan-400"></i> หน้าจอนักเรียน
+            </a>
+            <div id="loggedInControls" class="hidden flex items-center gap-2">
+                <span id="roleBadge" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-xs"></span>
+                <button onclick="logoutPortal()" class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-bold transition-all">
+                    <i class="fas fa-sign-out-alt mr-1"></i> ออกจากระบบ
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-5 flex flex-col justify-center">
+
+        <!-- 1. LOGIN / ACCESS GATEWAY VIEW -->
+        <section id="authGatewayView" class="max-w-md w-full mx-auto cyber-card p-6 rounded-2xl space-y-5">
+            <div class="text-center space-y-1">
+                <span class="px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-cyber text-[10px] tracking-widest">RESTRICTED ACCESS</span>
+                <h2 class="font-cyber text-xl font-black text-white mt-1">เข้าสู่ระบบจัดการชุดข้อสอบ</h2>
+                <p class="text-xs text-slate-400">เลือกช่องทางการเข้าสู่ระบบสำหรับ Admin หรือผู้ร่วมสร้างข้อสอบ</p>
+            </div>
+
+            <!-- Mode Tabs -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                <button id="tabAdminBtn" onclick="switchAuthTab('admin')" class="py-2 rounded-lg font-bold text-xs bg-cyan-500 text-slate-950 transition-all">
+                    <i class="fas fa-user-shield mr-1"></i> Admin Login
+                </button>
+                <button id="tabCreatorBtn" onclick="switchAuthTab('creator')" class="py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition-all">
+                    <i class="fas fa-key mr-1"></i> ผู้ร่วมสร้าง (Passcode)
+                </button>
+            </div>
+
+            <!-- Form A: Admin Email/Password (Supabase Auth) -->
+            <form id="formAdminLogin" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-cyan-300 mb-1">อีเมลผู้ดูแลระบบ (Admin Email)</label>
+                    <input type="email" id="adminEmail" required class="w-full px-4 py-2.5 bg-slate-950 border border-cyan-500/40 focus:border-cyan-400 rounded-xl text-sm text-white outline-none" placeholder="admin@example.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cyan-300 mb-1">รหัสผ่าน (Password)</label>
+                    <input type="password" id="adminPassword" required class="w-full px-4 py-2.5 bg-slate-950 border border-cyan-500/40 focus:border-cyan-400 rounded-xl text-sm text-white outline-none" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm cyber-btn shadow-[0_0_20px_rgba(0,243,255,0.35)]">
+                    <i class="fas fa-unlock mr-1.5"></i> เข้าสู่ระบบผู้ดูแล (ADMIN ACCESS)
+                </button>
+            </form>
+
+            <!-- Form B: Contributor Passcode -->
+            <form id="formCreatorLogin" onsubmit="handleCreatorLogin(event)" class="hidden space-y-4">
+                <div class="p-3 rounded-xl bg-pink-500/10 border border-pink-500/30 text-[11px] text-pink-200 leading-relaxed">
+                    <i class="fas fa-info-circle mr-1 text-pink-400"></i> สำหรับวิทยากรหรือผู้ร่วมสร้างชุดคำถาม กรอกชื่อของคุณพร้อมรหัสผ่านที่ได้รับจาก Admin เพื่อสร้างชุดข้อสอบใหม่
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pink-400 mb-1">ชื่อผู้สร้างชุดข้อสอบ (Creator Name)</label>
+                    <input type="text" id="creatorName" required maxlength="30" class="w-full px-4 py-2.5 bg-slate-950 border border-pink-500/40 focus:border-pink-400 rounded-xl text-sm text-white outline-none" placeholder="เช่น อ.สมชาย / ทีมงาน AI">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pink-400 mb-1">รหัสผ่านผู้ร่วมสร้าง (Contributor Passcode)</label>
+                    <input type="password" id="creatorPasscode" required class="w-full px-4 py-2.5 bg-slate-950 border border-pink-500/40 focus:border-pink-400 rounded-xl text-sm text-yellow-300 font-mono outline-none" placeholder="กรอกรหัสผ่าน...">
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black text-sm cyber-btn shadow-[0_0_20px_rgba(255,0,127,0.35)]">
+                    <i class="fas fa-bolt mr-1.5"></i> เข้าสร้างชุดข้อสอบ (CREATOR ACCESS)
+                </button>
+            </form>
+        </section>
+
+        <!-- 2. DASHBOARD VIEW (AFTER LOGIN) -->
+        <section id="dashboardView" class="hidden space-y-6 w-full self-start">
+            
+            <!-- Action Header & Admin Settings -->
+            <div class="cyber-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-l-4 border-l-cyan-400">
+                <div>
+                    <h2 class="text-xl font-black text-white">คลังชุดข้อสอบทั้งหมด (Quiz Decks)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">สร้างชุดข้อสอบใหม่ แก้ไขคำถาม หรือกด "เปิดนำเสนอสด" เพื่อสร้างห้องให้ผู้เข้าร่วมสแกน QR Code</p>
+                </div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <button id="btnChangePasscode" onclick="changeContributorPasscode()" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-yellow-500/40 text-yellow-300 font-bold text-xs">
+                        <i class="fas fa-key mr-1.5"></i> ตั้งรหัสผู้ร่วมสร้าง
+                    </button>
+                    <button onclick="createNewDeckModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-lg">
+                        <i class="fas fa-plus-circle mr-1.5"></i> สร้างชุดข้อสอบใหม่
+                    </button>
+                </div>
+            </div>
+
+            <!-- Decks Grid -->
+            <div id="decksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="col-span-full text-center py-10 text-slate-400 text-xs">กำลังโหลดคลังชุดข้อสอบ...</div>
+            </div>
+
+            <!-- Active Live Sessions (Admin Only) -->
+            <div id="activeSessionsCard" class="hidden cyber-card p-6 rounded-2xl space-y-4 border-l-4 border-l-pink-500">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <div>
+                        <h3 class="font-bold text-base text-pink-400"><i class="fas fa-satellite-dish mr-1.5"></i> ห้องถ่ายทอดสดล่าสุด (Live Sessions)</h3>
+                        <p class="text-xs text-slate-400">กลับเข้าควบคุมห้องเดิมที่เปิดไว้ หรือลบห้องที่ใช้งานเสร็จแล้ว</p>
+                    </div>
+                </div>
+                <div id="sessionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://fvsofdlmpnoeeqcpioeu.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2c29mZGxtcG5vZWVxY3Bpb2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NjMwMjEsImV4cCI6MjEwNzQzOTAyMX0.U5nHS_fNHFlgR2rTSu0TrXVn_iIrEkvouHHD0zD4zaw';
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let authState = {
+            isAuthenticated: false,
+            role: null, // 'admin' | 'creator'
+            displayName: ''
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function switchAuthTab(tab) {
+            const isAdmin = tab === 'admin';
+            document.getElementById('tabAdminBtn').className = isAdmin
+                ? 'py-2 rounded-lg font-bold text-xs bg-cyan-500 text-slate-950 transition-all'
+                : 'py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition-all';
+            document.getElementById('tabCreatorBtn').className = !isAdmin
+                ? 'py-2 rounded-lg font-bold text-xs bg-pink-600 text-white transition-all'
+                : 'py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition-all';
+
+            document.getElementById('formAdminLogin').classList.toggle('hidden', !isAdmin);
+            document.getElementById('formCreatorLogin').classList.toggle('hidden', isAdmin);
+        }
+
+        async function checkExistingSession() {
+            // 1. Check Supabase Admin Auth Session
+            const { data: { session } } = await db.auth.getSession();
+            if (session && session.user) {
+                authState = {
+                    isAuthenticated: true,
+                    role: 'admin',
+                    displayName: session.user.email || 'Admin'
+                };
+                enterDashboard();
+                return;
+            }
+
+            // 2. Check Contributor Session in sessionStorage
+            const savedCreator = sessionStorage.getItem('cyber_creator_auth');
+            if (savedCreator) {
+                try {
+                    const parsed = JSON.parse(savedCreator);
+                    if (parsed && parsed.displayName) {
+                        authState = {
+                            isAuthenticated: true,
+                            role: 'creator',
+                            displayName: parsed.displayName
+                        };
+                        enterDashboard();
+                        return;
+                    }
+                } catch (e) {}
+            }
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+
+            Swal.fire({ title: 'กำลังตรวจสอบสิทธิ์ Admin...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
+
+            const { data, error } = await db.auth.signInWithPassword({ email, password });
+            if (error || !data.user) {
+                Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: error?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            Swal.close();
+            authState = {
+                isAuthenticated: true,
+                role: 'admin',
+                displayName: data.user.email
+            };
+            enterDashboard();
+        }
+
+        async function handleCreatorLogin(e) {
+            e.preventDefault();
+            const name = document.getElementById('creatorName').value.trim();
+            const passcode = document.getElementById('creatorPasscode').value.trim();
+
+            Swal.fire({ title: 'กำลังตรวจสอบ Passcode...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
+
+            const { data, error } = await db.from('live_settings').select('value').eq('key', 'contributor_passcode').single();
+            const validCode = data?.value || 'CYBER2026';
+
+            if (error && error.code !== 'PGRST116') {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: error.message, background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            if (passcode !== validCode) {
+                Swal.fire({ icon: 'error', title: 'Passcode ไม่ถูกต้อง', text: 'กรุณาตรวจสอบรหัสผ่านผู้ร่วมสร้างกับ Admin', background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            Swal.close();
+            authState = {
+                isAuthenticated: true,
+                role: 'creator',
+                displayName: name
+            };
+            sessionStorage.setItem('cyber_creator_auth', JSON.stringify(authState));
+            enterDashboard();
+        }
+
+        async function logoutPortal() {
+            await db.auth.signOut();
+            sessionStorage.removeItem('cyber_creator_auth');
+            authState = { isAuthenticated: false, role: null, displayName: '' };
+            document.getElementById('authGatewayView').classList.remove('hidden');
+            document.getElementById('dashboardView').classList.add('hidden');
+            document.getElementById('loggedInControls').classList.add('hidden');
+        }
+
+        async function enterDashboard() {
+            document.getElementById('authGatewayView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.remove('hidden');
+            document.getElementById('loggedInControls').classList.remove('hidden');
+
+            const isAdmin = authState.role === 'admin';
+            document.getElementById('roleBadge').innerHTML = isAdmin
+                ? `<i class="fas fa-crown text-yellow-300 mr-1"></i> ADMIN: ${escapeHtml(authState.displayName)}`
+                : `<i class="fas fa-pen-nib text-pink-400 mr-1"></i> CREATOR: ${escapeHtml(authState.displayName)}`;
+
+            document.getElementById('btnChangePasscode').classList.toggle('hidden', !isAdmin);
+            document.getElementById('activeSessionsCard').classList.toggle('hidden', !isAdmin);
+
+            await loadDecksGrid();
+            if (isAdmin) {
+                await loadRecentSessions();
+            }
+        }
+
+        async function changeContributorPasscode() {
+            const { data } = await db.from('live_settings').select('value').eq('key', 'contributor_passcode').single();
+            const currentCode = data?.value || 'CYBER2026';
+
+            const { value: newCode } = await Swal.fire({
+                title: 'ตั้งรหัสผ่านสำหรับผู้ร่วมสร้าง (Contributor Passcode)',
+                input: 'text',
+                inputLabel: 'แจกรหัสนี้ให้บุคคลที่ต้องการเข้ามาเพิ่มชุดข้อสอบใหม่',
+                inputValue: currentCode,
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกรหัสผ่าน'
+            });
+
+            if (newCode && newCode.trim()) {
+                await db.from('live_settings').upsert({ key: 'contributor_passcode', value: newCode.trim(), updated_at: new Date().toISOString() });
+                Swal.fire({ icon: 'success', title: 'อัปเดตรหัสผ่านสำเร็จ!', text: `รหัสใหม่คือ: ${newCode.trim()}`, background: '#0c101d', color: '#fff' });
+            }
+        }
+
+        async function loadDecksGrid() {
+            const { data: decks } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
+            const { data: questions } = await db.from('live_questions').select('id, deck_id');
+
+            const countMap = {};
+            (questions || []).forEach(q => {
+                countMap[q.deck_id] = (countMap[q.deck_id] || 0) + 1;
+            });
+
+            const grid = document.getElementById('decksGrid');
+            if (!decks || decks.length === 0) {
+                grid.innerHTML = `<div class="col-span-full cyber-card p-10 rounded-2xl text-center text-slate-400 text-sm">ยังไม่มีชุดข้อสอบ กดปุ่ม <strong>"+ สร้างชุดข้อสอบใหม่"</strong> ด้านบนได้เลย</div>`;
+                return;
+            }
+
+            const isAdmin = authState.role === 'admin';
+
+            grid.innerHTML = decks.map(deck => {
+                const qCount = countMap[deck.id] || 0;
+                const dateStr = new Date(deck.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+                return `
+                    <div class="cyber-card p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-cyan-400 transition-all">
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="px-2.5 py-0.5 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 font-cyber text-[10px] font-bold">
+                                    ${qCount} QUESTIONS
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-mono">${dateStr}</span>
+                            </div>
+                            <h3 class="font-bold text-base text-white leading-snug">${escapeHtml(deck.title)}</h3>
+                            ${deck.description ? `<p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(deck.description)}</p>` : ''}
+                            <div class="text-[11px] text-cyan-400/80"><i class="fas fa-user-edit mr-1"></i> สร้างโดย: ${escapeHtml(deck.created_by || 'Admin')}</div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="editor.html?deck_id=${deck.id}" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-purple-600 text-white font-bold text-xs text-center transition-all">
+                                    <i class="fas fa-edit mr-1"></i> แก้ไขโจทย์
+                                </a>
+                                <button onclick="launchSessionWithDeck('${deck.id}', '${escapeHtml(deck.title)}')" class="py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition-all">
+                                    <i class="fas fa-play mr-1"></i> เปิดนำเสนอสด
+                                </button>
+                            </div>
+                            ${isAdmin ? `
+                            <button onclick="deleteDeck('${deck.id}', '${escapeHtml(deck.title)}')" class="w-full py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/25 text-red-400 text-[11px] font-bold transition-all">
+                                <i class="fas fa-trash mr-1"></i> ลบชุดข้อสอบนี้
+                            </button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function createNewDeckModal() {
+            const { value: formVal } = await Swal.fire({
+                title: 'สร้างชุดข้อสอบใหม่',
+                width: '520px',
+                background: '#0c101d',
+                color: '#fff',
+                html: `
+                    <div class="space-y-3 text-left text-xs">
+                        <div>
+                            <label class="block font-bold text-cyan-300 mb-1">ชื่อชุดข้อสอบ / หัวข้อสไลด์</label>
+                            <input id="newDeckTitle" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold" placeholder="เช่น วิทยาการคำนวณ ม.4 บทที่ 2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-400 mb-1">คำอธิบายเพิ่มเติม (ถ้ามี)</label>
+                            <textarea id="newDeckDesc" rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white" placeholder="รายละเอียดสั้นๆ ของชุดข้อสอบ..."></textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'สร้างและเพิ่มคำถาม',
+                preConfirm: () => {
+                    const title = document.getElementById('newDeckTitle').value.trim();
+                    if (!title) {
+                        Swal.showValidationMessage('กรุณากรอกชื่อชุดข้อสอบ');
+                        return false;
+                    }
+                    return {
+                        title,
+                        description: document.getElementById('newDeckDesc').value.trim(),
+                        created_by: authState.displayName || 'Admin'
+                    };
+                }
+            });
+
+            if (formVal) {
+                const { data: created, error } = await db.from('live_decks').insert([formVal]).select().single();
+                if (!error && created) {
+                    window.location.href = `editor.html?deck_id=${created.id}`;
+                }
+            }
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        async function launchSessionWithDeck(deckId, deckTitle) {
+            Swal.fire({ title: 'กำลังเปิดห้องถ่ายทอดสด...', allowOutsideClick: false, background: '#0c101d', color: '#fff', didOpen: () => Swal.showLoading() });
+
+            const roomCode = generateRoomCode();
+            const { data: newSess, error } = await db.from('live_sessions').insert([{
+                title: deckTitle,
+                room_code: roomCode,
+                status: 'LOBBY',
+                active_deck_id: deckId
+            }]).select().single();
+
+            if (error || !newSess) {
+                Swal.fire({ icon: 'error', title: 'เปิดห้องไม่สำเร็จ', text: error?.message, background: '#0c101d', color: '#fff' });
+                return;
+            }
+
+            window.location.href = `presenter.html?session_id=${newSess.id}&deck_id=${deckId}`;
+        }
+
+        async function deleteDeck(deckId, title) {
+            const res = await Swal.fire({
+                title: `ลบชุดข้อสอบ "${title}"?`,
+                text: 'คำถามทั้งหมดในชุดนี้จะถูกลบถาวร',
+                icon: 'warning',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ยืนยันลบ'
+            });
+            if (res.isConfirmed) {
+                await db.from('live_decks').delete().eq('id', deckId);
+                await loadDecksGrid();
+            }
+        }
+
+        async function loadRecentSessions() {
+            const { data: sessions } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(6);
+            const listEl = document.getElementById('sessionsList');
+            if (!sessions || sessions.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400">ยังไม่มีห้องถ่ายทอดสด</div>`;
+                return;
+            }
+
+            listEl.innerHTML = sessions.map(s => `
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-cyber font-bold text-xs">${escapeHtml(s.room_code)}</span>
+                            <span class="font-bold text-xs text-white truncate">${escapeHtml(s.title)}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-1">สถานะ: ${escapeHtml(s.status)}</div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <a href="presenter.html?session_id=${s.id}" class="px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 rounded-lg text-xs font-bold transition-all">เปิดห้อง</a>
+                        <button onclick="deleteSession('${s.id}')" class="px-2.5 py-1.5 bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white rounded-lg text-xs font-bold transition-all"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function deleteSession(sessId) {
+            await db.from('live_sessions').delete().eq('id', sessId);
+            await loadRecentSessions();
+        }
+
+        checkExistingSession();
+    </script>
+</body>
+</html>
