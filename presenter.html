@@ -60,7 +60,7 @@
             </div>
             <div>
                 <div class="flex items-center gap-2.5">
-                    <span class="px-2 py-0.5 rounded bg-rose-500 text-white font-cyber text-[10px] font-black tracking-widest animate-pulse">LIVE</span>
+                    <span id="liveBadgeIndicator" class="px-2 py-0.5 rounded bg-rose-500 text-white font-cyber text-[10px] font-black tracking-widest animate-pulse">LIVE</span>
                     <h1 id="broadcastTitle" class="font-bold text-lg text-white tracking-tight">PULSE ARENA</h1>
                     <span id="powerupsModeTag" class="px-2.5 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-bold">⚡ BATTLE MODE</span>
                 </div>
@@ -195,6 +195,9 @@
         let questionsList = [];
         let participantsList = [];
         let timerInterval = null;
+        let broadcastPollInterval = null;
+        const shownPowerupIds = new Set();
+        let lastPowerupCheckIso = new Date().toISOString();
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -248,7 +251,8 @@
             await loadQuestionsForDeck(sess.active_deck_id);
             await loadParticipants();
             subscribeBroadcastRealtime();
-            renderStageView();
+            startBroadcastFallbackPoller();
+            await renderStageView();
         }
 
         function applySessionMetadata() {
@@ -283,6 +287,9 @@
         }
 
         function pushKillFeedBanner(ev) {
+            if (!ev || !ev.id || shownPowerupIds.has(ev.id)) return;
+            shownPowerupIds.add(ev.id);
+
             const container = document.getElementById('killFeedContainer');
             const item = document.createElement('div');
 
@@ -328,7 +335,7 @@
             document.getElementById('hudTotalPlayers').textContent = participantsList.length;
 
             document.getElementById('lobbyRosterGrid').innerHTML = participantsList.map(p => `
-                <div class="animate-pop px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/40 text-white font-bold text-base shadow-lg flex items-center gap-2">
+                <div class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/40 text-white font-bold text-base shadow-lg flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span>${escapeHtml(p.nickname)}</span>
                     ${p.has_shield ? '<span title="มีโล่ป้องกัน">🛡️</span>' : ''}
@@ -341,16 +348,31 @@
             }
         }
 
+        async function handleSessionChange(newSess) {
+            if (!newSess) return;
+            const deckChanged = newSess.active_deck_id !== sessionData.active_deck_id;
+            const stageChanged = (
+                newSess.status !== sessionData.status ||
+                newSess.current_question_id !== sessionData.current_question_id ||
+                newSess.time_limit !== sessionData.time_limit ||
+                newSess.question_started_at !== sessionData.question_started_at
+            );
+
+            sessionData = newSess;
+            applySessionMetadata();
+
+            if (deckChanged) {
+                await loadQuestionsForDeck(sessionData.active_deck_id);
+            }
+            if (stageChanged || deckChanged) {
+                await renderStageView();
+            }
+        }
+
         function subscribeBroadcastRealtime() {
-            db.channel(`broadcast_${sessionId}`)
+            db.channel(`broadcast_stage_${sessionId}`)
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${sessionId}` }, async (payload) => {
-                    const prevDeck = sessionData.active_deck_id;
-                    sessionData = payload.new;
-                    applySessionMetadata();
-                    if (sessionData.active_deck_id !== prevDeck) {
-                        await loadQuestionsForDeck(sessionData.active_deck_id);
-                    }
-                    await renderStageView();
+                    await handleSessionChange(payload.new);
                 })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'live_participants', filter: `session_id=eq.${sessionId}` }, () => loadParticipants())
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'live_responses', filter: `session_id=eq.${sessionId}` }, () => updateHudResponseCount())
@@ -358,7 +380,50 @@
                     pushKillFeedBanner(payload.new);
                     loadParticipants();
                 })
-                .subscribe();
+                .subscribe((status) => {
+                    const badge = document.getElementById('liveBadgeIndicator');
+                    if (status === 'SUBSCRIBED') {
+                        badge.className = 'px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-cyber text-[10px] font-black tracking-widest';
+                        badge.textContent = 'LIVE SYNC';
+                    } else {
+                        badge.className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-cyber text-[10px] font-black tracking-widest animate-pulse';
+                        badge.textContent = 'AUTO SYNC';
+                    }
+                });
+        }
+
+        // ระบบสำรองข้อมูลอัตโนมัติทุก 2.5 วินาที ป้องกันหน้าจอค้างเมื่อ WebSocket หลุด
+        function startBroadcastFallbackPoller() {
+            clearInterval(broadcastPollInterval);
+            broadcastPollInterval = setInterval(async () => {
+                if (!sessionId) return;
+
+                // 1. ซิงก์สถานะห้องล่าสุด
+                const { data: freshSess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
+                if (freshSess) {
+                    await handleSessionChange(freshSess);
+                }
+
+                // 2. ซิงก์รายชื่อและคะแนนผู้เล่น
+                await loadParticipants();
+
+                // 3. อัปเดตจำนวนคนตอบในข้อปัจจุบัน
+                if (sessionData && sessionData.status === 'QUESTION') {
+                    await updateHudResponseCount();
+                }
+
+                // 4. เช็กเหตุการณ์ใช้สกิลล่าสุดสำหรับ Kill-Feed
+                const { data: recentPowerups } = await db.from('live_powerups')
+                    .select('*')
+                    .eq('session_id', sessionId)
+                    .gt('created_at', lastPowerupCheckIso)
+                    .order('created_at', { ascending: true });
+
+                if (recentPowerups && recentPowerups.length > 0) {
+                    lastPowerupCheckIso = recentPowerups[recentPowerups.length - 1].created_at;
+                    recentPowerups.forEach(ev => pushKillFeedBanner(ev));
+                }
+            }, 2500);
         }
 
         async function renderStageView() {
@@ -373,7 +438,11 @@
 
             if (sessionData.status === 'QUESTION') {
                 document.getElementById('stageQuestion').classList.remove('hidden');
-                const qIdx = questionsList.findIndex(item => item.id === sessionData.current_question_id);
+                let qIdx = questionsList.findIndex(item => item.id === sessionData.current_question_id);
+                if (qIdx === -1 && sessionData.active_deck_id) {
+                    await loadQuestionsForDeck(sessionData.active_deck_id);
+                    qIdx = questionsList.findIndex(item => item.id === sessionData.current_question_id);
+                }
                 const q = questionsList[qIdx];
                 if (q) {
                     document.getElementById('hudQuestionNum').textContent = `Q${qIdx + 1} / ${questionsList.length}`;
