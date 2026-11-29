@@ -55,34 +55,48 @@
                     <h1 id="sessionTitleHdr" class="font-bold text-base text-white">CYBER-QUIZ COMMAND</h1>
                     <span id="roomCodeBadge" class="px-2.5 py-0.5 rounded bg-yellow-400/20 border border-yellow-400 text-yellow-300 font-cyber font-black text-xs tracking-widest">------</span>
                 </div>
-                <p class="text-[11px] text-cyan-400 font-mono">MODE: DUAL-SCREEN PRESENTER (CANVA SYNC READY)</p>
+                <p class="text-[11px] text-cyan-400 font-mono">MODE: DUAL-SCREEN PRESENTER // MULTI-DECK READY</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap">
             <a id="btnOpenEditor" href="editor.html" class="px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500 text-purple-300 font-bold text-xs transition-all">
-                <i class="fas fa-edit mr-1"></i> จัดการชุดคำถาม
+                <i class="fas fa-layer-group mr-1"></i> คลังชุดคำถาม (Decks)
             </a>
             <button onclick="setSessionStatus('LOBBY')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
                 <i class="fas fa-qrcode mr-1 text-cyan-400"></i> หน้า QR / รอสไลด์
             </button>
             <button onclick="setSessionStatus('LEADERBOARD')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 text-amber-300 text-xs font-bold">
-                <i class="fas fa-trophy mr-1"></i> อันดับคะแนน (Ranking)
+                <i class="fas fa-trophy mr-1"></i> อันดับคะแนน
+            </button>
+            <button onclick="resetRoomParticipants()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-bold" title="ล้างคะแนนและคำตอบเก่าเพื่อเริ่มรอบใหม่">
+                <i class="fas fa-rotate-right mr-1"></i> รีเซ็ตคะแนน
             </button>
             <button onclick="createNewSessionModal()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">
-                <i class="fas fa-plus mr-1"></i> สร้างห้องใหม่
+                <i class="fas fa-plus mr-1"></i> เปิดห้องใหม่
             </button>
         </div>
     </nav>
 
-    <!-- Main Layout: Left Sidebar (Question Deck) + Right Stage -->
+    <!-- Main Layout: Left Sidebar (Deck Selector + Question List) + Right Stage -->
     <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 max-w-[1600px] w-full mx-auto">
         
-        <!-- Left Deck: Question Trigger List -->
+        <!-- Left Deck: Deck Selector & Question Trigger List -->
         <aside class="lg:col-span-4 cyber-panel rounded-2xl p-4 flex flex-col justify-between max-h-[calc(100vh-100px)]">
             <div class="space-y-3 overflow-y-auto pr-1">
-                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                    <h2 class="font-cyber text-xs font-bold text-cyan-400 tracking-wider">QUESTION DECK // ปล่อยคำถาม</h2>
+                <!-- Deck Switcher Box -->
+                <div class="p-3 rounded-xl bg-slate-950/90 border border-purple-500/40 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="font-cyber text-[11px] font-bold text-purple-400 tracking-wider">SELECT DECK // เลือกชุดคำถาม</label>
+                        <button onclick="quickCreateDeckFromPresenter()" class="text-[11px] text-cyan-400 hover:underline font-bold">+ สร้างชุดใหม่</button>
+                    </div>
+                    <select id="deckSelectorDropdown" onchange="switchActiveDeck(this.value)" class="w-full px-3 py-2 bg-slate-900 border border-purple-500/50 rounded-xl text-xs font-bold text-white outline-none">
+                        <option value="">กำลังโหลดชุดคำถาม...</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2 pt-1">
+                    <h2 class="font-cyber text-xs font-bold text-cyan-400 tracking-wider">QUESTION LIST // ปล่อยคำถาม</h2>
                     <span id="totalQuestionsCount" class="text-xs text-slate-400 font-mono">0 ข้อ</span>
                 </div>
                 <p class="text-[11px] text-slate-400">กดปุ่ม <strong class="text-pink-400">"ปล่อยข้อนี้"</strong> เมื่อเลื่อนสไลด์ Canva ถึงหน้าคำถาม</p>
@@ -123,9 +137,7 @@
 
             <!-- STAGE 2: ACTIVE QUESTION & LIVE TELEMETRY -->
             <div id="stageQuestion" class="hidden cyber-panel-pink rounded-2xl p-6 flex-1 flex flex-col justify-between space-y-5">
-                <!-- Top Telemetry: Timer Control + Response Counter -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- Timer + Live Edit Time -->
                     <div class="p-4 rounded-xl bg-slate-950/90 border border-yellow-400/40 flex flex-col justify-between">
                         <div class="flex justify-between items-center text-xs text-yellow-300 font-bold">
                             <span><i class="fas fa-clock mr-1"></i> เวลานับถอยหลัง</span>
@@ -137,7 +149,6 @@
                         <div class="text-[10px] text-slate-400">ตั้งเป็น 0 เพื่อไม่จำกัดเวลา (กดหยุดเอง)</div>
                     </div>
 
-                    <!-- Live Answer Counter -->
                     <div class="p-4 rounded-xl bg-slate-950/90 border border-cyan-400/40 flex flex-col justify-between">
                         <div class="text-xs text-cyan-300 font-bold"><i class="fas fa-satellite-dish mr-1"></i> จำนวนนักเรียนที่ส่งคำตอบ</div>
                         <div class="font-cyber text-4xl font-black text-cyan-400 my-1">
@@ -148,7 +159,6 @@
                         </div>
                     </div>
 
-                    <!-- Action Stop / Reveal -->
                     <div class="p-4 rounded-xl bg-slate-950/90 border border-pink-500/40 flex flex-col justify-center gap-2">
                         <button onclick="revealCurrentQuestion()" class="w-full py-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-black text-sm rounded-xl shadow-[0_0_20px_rgba(255,0,127,0.4)]">
                             <i class="fas fa-stop-circle mr-1.5"></i> หยุดเวลา & แสดงเฉลย
@@ -159,7 +169,6 @@
                     </div>
                 </div>
 
-                <!-- Question Display -->
                 <div class="flex-1 p-5 rounded-2xl bg-slate-950/80 border border-slate-800 overflow-y-auto space-y-4">
                     <div class="flex items-center gap-2">
                         <span id="stageQBadge" class="px-3 py-1 rounded bg-cyan-500/20 text-cyan-300 font-cyber text-xs font-bold">QUESTION</span>
@@ -209,6 +218,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         let sessionId = urlParams.get('session_id');
         let sessionData = null;
+        let decksList = [];
+        let activeDeckId = null;
         let questionsList = [];
         let participantsList = [];
         let timerInterval = null;
@@ -245,20 +256,19 @@
 
         async function initPresenter() {
             if (!sessionId) {
-                // Find latest session or create one
                 const { data: latest } = await db.from('live_sessions').select('*').order('created_at', { ascending: false }).limit(1);
                 if (latest && latest.length > 0) {
                     sessionId = latest[0].id;
                     window.history.replaceState({}, '', `?session_id=${sessionId}`);
                 } else {
-                    await createDefaultSession('Cyberpunk Live Quiz #1');
+                    await createDefaultSession('Cyberpunk Live Presentation');
                     return;
                 }
             }
 
             const { data: sess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
             if (!sess) {
-                await createDefaultSession('Cyberpunk Live Quiz #1');
+                await createDefaultSession('Cyberpunk Live Presentation');
                 return;
             }
 
@@ -267,9 +277,7 @@
             document.getElementById('lobbyMainTitle').textContent = sess.title;
             document.getElementById('roomCodeBadge').textContent = sess.room_code;
             document.getElementById('lobbyRoomCodeBig').textContent = sess.room_code;
-            document.getElementById('btnOpenEditor').href = `editor.html?session_id=${sess.id}`;
 
-            // Generate QR Code pointing to student index.html
             const studentUrl = `${window.location.origin}${window.location.pathname.replace('presenter.html', 'index.html')}?room=${sess.room_code}`;
             document.getElementById('joinUrlText').textContent = studentUrl.split('?')[0];
             document.getElementById('qrcodeContainer').innerHTML = '';
@@ -281,10 +289,68 @@
                 colorLight: '#ffffff'
             });
 
-            await loadQuestions();
+            await loadDecksAndQuestions();
             await loadParticipants();
             subscribeRealtime();
             renderCurrentStage();
+        }
+
+        async function loadDecksAndQuestions() {
+            const { data: decks } = await db.from('live_decks').select('*').order('created_at', { ascending: false });
+            decksList = decks || [];
+
+            if (decksList.length === 0) {
+                const { data: created } = await db.from('live_decks').insert([{ title: 'ชุดคำถามชุดที่ 1' }]).select().single();
+                if (created) decksList = [created];
+            }
+
+            const requestedDeck = urlParams.get('deck_id') || sessionData.active_deck_id;
+            if (requestedDeck && decksList.some(d => d.id === requestedDeck)) {
+                activeDeckId = requestedDeck;
+            } else {
+                activeDeckId = decksList[0].id;
+            }
+
+            const dropdown = document.getElementById('deckSelectorDropdown');
+            dropdown.innerHTML = decksList.map(d => `
+                <option value="${d.id}" ${d.id === activeDeckId ? 'selected' : ''}>📂 ${escapeHtml(d.title)}</option>
+            `).join('');
+
+            document.getElementById('btnOpenEditor').href = `editor.html?deck_id=${activeDeckId}&session_id=${sessionId}`;
+            await loadQuestionsForDeck(activeDeckId);
+        }
+
+        async function switchActiveDeck(newDeckId) {
+            if (!newDeckId) return;
+            activeDeckId = newDeckId;
+            document.getElementById('btnOpenEditor').href = `editor.html?deck_id=${activeDeckId}&session_id=${sessionId}`;
+            await db.from('live_sessions').update({ active_deck_id: activeDeckId }).eq('id', sessionId);
+            await loadQuestionsForDeck(activeDeckId);
+        }
+
+        async function quickCreateDeckFromPresenter() {
+            const { value: deckTitle } = await Swal.fire({
+                title: 'สร้างชุดคำถามใหม่ (New Deck)',
+                input: 'text',
+                inputLabel: 'ชื่อชุดคำถาม (เช่น สไลด์บทที่ 1 / Workshop AI)',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'สร้างและเปิดแก้ไข'
+            });
+            if (deckTitle && deckTitle.trim()) {
+                const { data: newDeck } = await db.from('live_decks').insert([{ title: deckTitle.trim() }]).select().single();
+                if (newDeck) {
+                    window.location.href = `editor.html?deck_id=${newDeck.id}&session_id=${sessionId}`;
+                }
+            }
+        }
+
+        async function loadQuestionsForDeck(deckId) {
+            const { data } = await db.from('live_questions').select('*').eq('deck_id', deckId).order('order_index', { ascending: true });
+            questionsList = data || [];
+            document.getElementById('totalQuestionsCount').textContent = `${questionsList.length} ข้อ`;
+            renderQuestionDeck();
         }
 
         async function createDefaultSession(title) {
@@ -299,10 +365,10 @@
 
         async function createNewSessionModal() {
             const { value: title } = await Swal.fire({
-                title: 'สร้างห้อง Live Quiz ใหม่',
+                title: 'เปิดห้อง Live Quiz ใหม่ (รหัสห้องใหม่)',
                 input: 'text',
-                inputLabel: 'ชื่อหัวข้อการบรรยาย / ชื่อวิชา',
-                inputPlaceholder: 'เช่น บทที่ 3 ระบบเครือข่ายคอมพิวเตอร์',
+                inputLabel: 'ชื่อหัวข้อการนำเสนอ',
+                inputPlaceholder: 'เช่น บรรยายรอบบ่าย ห้อง 402',
                 background: '#0c101d',
                 color: '#fff',
                 showCancelButton: true,
@@ -313,11 +379,24 @@
             }
         }
 
-        async function loadQuestions() {
-            const { data } = await db.from('live_questions').select('*').eq('session_id', sessionId).order('order_index', { ascending: true });
-            questionsList = data || [];
-            document.getElementById('totalQuestionsCount').textContent = `${questionsList.length} ข้อ`;
-            renderQuestionDeck();
+        async function resetRoomParticipants() {
+            const res = await Swal.fire({
+                title: 'รีเซ็ตคะแนนและคำตอบในห้องนี้?',
+                text: 'คะแนนของทุกคนจะกลับเป็น 0 และลบประวัติการตอบเก่า (รายชื่อนักเรียนยังอยู่)',
+                icon: 'warning',
+                background: '#0c101d',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                confirmButtonText: 'ยืนยันรีเซ็ต'
+            });
+            if (!res.isConfirmed) return;
+
+            await db.from('live_responses').delete().eq('session_id', sessionId);
+            await db.from('live_participants').update({ score: 0 }).eq('session_id', sessionId);
+            await setSessionStatus('LOBBY');
+            await loadParticipants();
+            Swal.fire({ icon: 'success', title: 'รีเซ็ตเรียบร้อย!', timer: 1200, showConfirmButton: false, background: '#0c101d', color: '#fff' });
         }
 
         function renderQuestionDeck() {
@@ -325,8 +404,8 @@
             if (questionsList.length === 0) {
                 container.innerHTML = `
                     <div class="p-4 rounded-xl border border-dashed border-slate-700 text-center space-y-2">
-                        <div class="text-xs text-slate-400">ยังไม่มีคำถามในห้องนี้</div>
-                        <a href="editor.html?session_id=${sessionId}" class="inline-block px-3 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold">+ เพิ่มคำถามข้อแรก</a>
+                        <div class="text-xs text-slate-400">ชุดคำถามนี้ยังไม่มีโจทย์</div>
+                        <a href="editor.html?deck_id=${activeDeckId}&session_id=${sessionId}" class="inline-block px-3 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold">+ เพิ่มคำถามในชุดนี้</a>
                     </div>
                 `;
                 return;
@@ -469,7 +548,11 @@
 
             if (sessionData.status === 'QUESTION') {
                 document.getElementById('stageQuestion').classList.remove('hidden');
-                const q = questionsList.find(item => item.id === sessionData.current_question_id);
+                let q = questionsList.find(item => item.id === sessionData.current_question_id);
+                if (!q && sessionData.current_question_id) {
+                    const res = await db.from('live_questions').select('*').eq('id', sessionData.current_question_id).single();
+                    q = res.data;
+                }
                 if (q) {
                     document.getElementById('stageQBadge').textContent = `QUESTION • ${q.question_type.toUpperCase()}`;
                     const cleanText = String(q.question_text || '').replace(/\[\[(.*?)\]\]/g, ' [ ______ ] ');
@@ -540,6 +623,7 @@
             if (!sessionData?.current_question_id) return;
             const { count } = await db.from('live_responses')
                 .select('*', { count: 'exact', head: true })
+                .eq('session_id', sessionId)
                 .eq('question_id', sessionData.current_question_id);
 
             const answered = count || 0;
@@ -552,12 +636,20 @@
         }
 
         async function renderRevealStage() {
-            const q = questionsList.find(item => item.id === sessionData.current_question_id);
+            let q = questionsList.find(item => item.id === sessionData.current_question_id);
+            if (!q && sessionData.current_question_id) {
+                const res = await db.from('live_questions').select('*').eq('id', sessionData.current_question_id).single();
+                q = res.data;
+            }
             if (!q) return;
+
             const cfg = q.config || {};
             const body = document.getElementById('revealStageBody');
 
-            const { data: responses } = await db.from('live_responses').select('*').eq('question_id', q.id);
+            const { data: responses } = await db.from('live_responses')
+                .select('*')
+                .eq('session_id', sessionId)
+                .eq('question_id', q.id);
             const respList = responses || [];
 
             if (q.question_type === 'poll' || q.question_type === 'multiple_choice') {
