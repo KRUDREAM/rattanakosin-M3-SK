@@ -89,7 +89,7 @@
                     <label class="block text-xs font-semibold text-slate-300 ml-1">ชื่อของคุณ (Display Name)</label>
                     <input type="text" id="inputNickname" maxlength="25" class="w-full px-4 py-3.5 bg-slate-950/70 border border-white/15 focus:border-indigo-400 rounded-2xl text-center text-base font-semibold text-white outline-none" placeholder="พิมพ์ชื่อเล่นหรือรหัสนักเรียน...">
                 </div>
-                <button onclick="joinSession()" class="w-full py-4 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-base rounded-2xl shadow-lg tactile-btn">
+                <button onclick="joinSession(false)" class="w-full py-4 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-base rounded-2xl shadow-lg tactile-btn">
                     เข้าสู่ห้องกิจกรรม <i class="fas fa-arrow-right ml-1.5"></i>
                 </button>
             </div>
@@ -175,9 +175,21 @@
         let questionStartLocal = Date.now();
 
         const params = new URLSearchParams(window.location.search);
-        if (params.get('room')) {
-            document.getElementById('inputRoomCode').value = params.get('room').toUpperCase();
+        const urlRoomParam = params.get('room') ? params.get('room').toUpperCase() : null;
+        if (urlRoomParam) {
+            document.getElementById('inputRoomCode').value = urlRoomParam;
         }
+
+        // กู้คืนการเชื่อมต่ออัตโนมัติเมื่อ Refresh หน้าจอ
+        (async function autoRejoinIfSaved() {
+            const savedRoom = localStorage.getItem('pulse_active_room');
+            const savedNick = localStorage.getItem('pulse_active_nick');
+            if (savedRoom && savedNick && (!urlRoomParam || urlRoomParam === savedRoom)) {
+                document.getElementById('inputRoomCode').value = savedRoom;
+                document.getElementById('inputNickname').value = savedNick;
+                await joinSession(true);
+            }
+        })();
 
         (async function checkAdminHeaderStatus() {
             const { data: { session } } = await db.auth.getSession();
@@ -273,6 +285,9 @@
             if (sessionData) {
                 localStorage.removeItem(`pulse_part_${sessionData.id}`);
             }
+            localStorage.removeItem('pulse_active_room');
+            localStorage.removeItem('pulse_active_nick');
+
             sessionData = null;
             participantData = null;
             currentQuestion = null;
@@ -291,20 +306,28 @@
             });
         }
 
-        async function joinSession() {
+        async function joinSession(isSilentReconnect = false) {
             const roomCode = document.getElementById('inputRoomCode').value.trim().toUpperCase();
             const nickname = document.getElementById('inputNickname').value.trim();
 
             if (!roomCode || !nickname) {
-                Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูลให้ครบ', background: '#111827', color: '#fff' });
+                if (!isSilentReconnect) {
+                    Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูลให้ครบ', background: '#111827', color: '#fff' });
+                }
                 return;
             }
 
-            Swal.fire({ title: 'กำลังเข้าห้อง...', allowOutsideClick: false, background: '#111827', color: '#fff', didOpen: () => Swal.showLoading() });
+            if (!isSilentReconnect) {
+                Swal.fire({ title: 'กำลังเข้าห้อง...', allowOutsideClick: false, background: '#111827', color: '#fff', didOpen: () => Swal.showLoading() });
+            }
 
             const { data: sess, error } = await db.from('live_sessions').select('*').eq('room_code', roomCode).single();
             if (error || !sess) {
-                Swal.fire({ icon: 'error', title: 'ไม่พบรหัสห้องนี้', background: '#111827', color: '#fff' });
+                localStorage.removeItem('pulse_active_room');
+                localStorage.removeItem('pulse_active_nick');
+                if (!isSilentReconnect) {
+                    Swal.fire({ icon: 'error', title: 'ไม่พบรหัสห้องนี้', background: '#111827', color: '#fff' });
+                }
                 return;
             }
 
@@ -322,24 +345,36 @@
                     }
                 } else {
                     localStorage.removeItem(storageKey);
+                    localStorage.removeItem('pulse_active_room');
+                    localStorage.removeItem('pulse_active_nick');
+                    if (isSilentReconnect) return;
                 }
             }
 
             if (!part) {
                 if (sess.is_locked) {
-                    Swal.fire({ icon: 'lock', title: 'ห้องนี้ถูกล็อกแล้ว', text: 'ผู้ควบคุมห้องปิดรับผู้เข้าร่วมใหม่ชั่วคราว', background: '#111827', color: '#fff' });
+                    localStorage.removeItem('pulse_active_room');
+                    localStorage.removeItem('pulse_active_nick');
+                    if (!isSilentReconnect) {
+                        Swal.fire({ icon: 'lock', title: 'ห้องนี้ถูกล็อกแล้ว', text: 'ผู้ควบคุมห้องปิดรับผู้เข้าร่วมใหม่ชั่วคราว', background: '#111827', color: '#fff' });
+                    }
                     return;
                 }
                 const { data: newPart, error: pErr } = await db.from('live_participants')
                     .insert([{ session_id: sess.id, nickname, score: 0 }])
                     .select().single();
                 if (pErr) {
-                    Swal.fire({ icon: 'error', title: 'เข้าห้องไม่สำเร็จ', text: pErr.message, background: '#111827', color: '#fff' });
+                    if (!isSilentReconnect) {
+                        Swal.fire({ icon: 'error', title: 'เข้าห้องไม่สำเร็จ', text: pErr.message, background: '#111827', color: '#fff' });
+                    }
                     return;
                 }
                 part = newPart;
                 localStorage.setItem(storageKey, part.id);
             }
+
+            localStorage.setItem('pulse_active_room', sess.room_code);
+            localStorage.setItem('pulse_active_nick', part.nickname);
 
             sessionData = sess;
             participantData = part;
@@ -352,7 +387,7 @@
             document.getElementById('waitingTitle').textContent = sess.title;
             document.getElementById('syncIndicator').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> ออนไลน์ (${sess.room_code})`;
 
-            Swal.close();
+            if (!isSilentReconnect) Swal.close();
             subscribeRealtimeAndFallback();
             await syncSessionState(sess);
         }
@@ -376,7 +411,6 @@
             fallbackPollInterval = setInterval(async () => {
                 if (!sessionData || !participantData) return;
 
-                // Check if kicked
                 const { data: stillHere } = await db.from('live_participants').select('id, score').eq('id', participantData.id).single();
                 if (!stillHere) {
                     handleKickedOut();
