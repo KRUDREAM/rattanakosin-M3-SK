@@ -39,30 +39,30 @@
             100% { opacity: 1; transform: scale(1) translateY(0); }
         }
         @keyframes slideFeed {
-            0% { opacity: 0; transform: translateX(-40px); }
-            100% { opacity: 1; transform: translateX(0); }
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
         }
         .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
         .animate-feed { animation: slideFeed 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
         .prose table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
         .prose th, .prose td { border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.6rem 1rem; }
         .prose th { background: rgba(56, 189, 248, 0.18); }
-        .prose img { max-height: 300px; border-radius: 1.25rem; margin: 0.75rem auto; box-shadow: 0 15px 35px rgba(0,0,0,0.6); }
+        .prose img { max-height: 260px; border-radius: 1.25rem; margin: 0.75rem auto; box-shadow: 0 15px 35px rgba(0,0,0,0.6); }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col justify-between p-6 select-none">
+<body class="h-screen w-screen flex flex-col justify-between p-5 select-none gap-3.5">
 
     <!-- Minimal Broadcast Top Bar -->
-    <header class="flex justify-between items-center px-6 py-3 esports-card rounded-2xl">
+    <header class="flex justify-between items-center px-6 py-2.5 esports-card rounded-2xl shrink-0">
         <div class="flex items-center gap-3.5">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 via-blue-500 to-purple-600 flex items-center justify-center text-white font-black shadow-lg shadow-sky-500/30">
-                <i class="fas fa-bolt text-lg"></i>
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-400 via-blue-500 to-purple-600 flex items-center justify-center text-white font-black shadow-lg shadow-sky-500/30">
+                <i class="fas fa-bolt text-base"></i>
             </div>
             <div>
                 <div class="flex items-center gap-2.5">
                     <span id="liveBadgeIndicator" class="px-2 py-0.5 rounded bg-rose-500 text-white font-cyber text-[10px] font-black tracking-widest animate-pulse">LIVE</span>
                     <h1 id="broadcastTitle" class="font-bold text-lg text-white tracking-tight">PULSE ARENA</h1>
-                    <span id="powerupsModeTag" class="px-2.5 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-bold">⚡ BATTLE MODE</span>
+                    <span id="powerupsModeTag" class="px-2.5 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-bold">⚡ BATTLE MODE (STEAL ≤35%)</span>
                 </div>
             </div>
         </div>
@@ -81,99 +81,111 @@
     </header>
 
     <!-- Main Fullscreen Stage -->
-    <main class="flex-1 flex flex-col justify-center my-5 overflow-hidden">
+    <main class="flex-1 flex flex-col justify-center overflow-hidden min-h-0">
 
         <!-- STAGE 1: LOBBY -->
-        <section id="stageLobby" class="h-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div class="lg:col-span-5 esports-card rounded-3xl p-8 flex flex-col items-center justify-center text-center space-y-5 h-full">
+        <section id="stageLobby" class="h-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-5 esports-card rounded-3xl p-6 flex flex-col items-center justify-center text-center space-y-4 h-full">
                 <span id="lobbyLockStatus" class="px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wide">
                     <i class="fas fa-door-open mr-1.5"></i> OPEN FOR PLAYERS
                 </span>
 
-                <div class="p-4 bg-white rounded-3xl shadow-[0_0_50px_rgba(56,189,248,0.35)]">
+                <div class="p-3.5 bg-white rounded-3xl shadow-[0_0_50px_rgba(56,189,248,0.35)]">
                     <div id="qrcodeMain"></div>
                 </div>
 
                 <div class="space-y-1">
                     <div class="text-xs text-slate-400 font-medium">สแกน QR หรือเข้าเว็บ <span id="joinUrlDisplay" class="text-sky-400 font-bold"></span></div>
-                    <div id="lobbyCodeHero" class="font-cyber text-6xl font-black text-amber-300 tracking-[0.2em] neon-text-gold pt-1">------</div>
+                    <div id="lobbyCodeHero" class="font-cyber text-5xl font-black text-amber-300 tracking-[0.2em] neon-text-gold pt-1">------</div>
                 </div>
             </div>
 
-            <div class="lg:col-span-7 esports-card rounded-3xl p-8 flex flex-col h-full overflow-hidden">
-                <div class="flex justify-between items-center border-b border-white/10 pb-4 mb-5">
+            <div class="lg:col-span-7 esports-card rounded-3xl p-6 flex flex-col h-full overflow-hidden">
+                <div class="flex justify-between items-center border-b border-white/10 pb-3.5 mb-4">
                     <div class="flex items-center gap-3">
-                        <i class="fas fa-users text-2xl text-sky-400"></i>
-                        <h2 class="text-2xl font-extrabold text-white">ผู้เข้าแข่งขันในสนาม</h2>
+                        <i class="fas fa-users text-xl text-sky-400"></i>
+                        <h2 class="text-xl font-extrabold text-white">ผู้เข้าแข่งขันในสนาม</h2>
                     </div>
-                    <span class="px-4 py-1.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 font-cyber text-lg font-black text-sky-300">
+                    <span class="px-4 py-1 rounded-2xl bg-sky-500/20 border border-sky-400/40 font-cyber text-base font-black text-sky-300">
                         <span id="lobbyCountHero">0</span> READY
                     </span>
                 </div>
-                <div id="lobbyRosterGrid" class="flex-1 flex flex-wrap content-start gap-3 overflow-y-auto pr-2"></div>
+                <div id="lobbyRosterGrid" class="flex-1 flex flex-wrap content-start gap-2.5 overflow-y-auto pr-2"></div>
             </div>
         </section>
 
         <!-- STAGE 2: ACTIVE QUESTION -->
-        <section id="stageQuestion" class="hidden h-full flex flex-col justify-between esports-card rounded-3xl p-8 space-y-6">
-            <div class="grid grid-cols-12 gap-5 items-center">
+        <section id="stageQuestion" class="hidden h-full flex flex-col justify-between esports-card rounded-3xl p-6 space-y-4">
+            <div class="grid grid-cols-12 gap-4 items-center shrink-0">
                 <div class="col-span-4 flex items-center gap-3">
-                    <span id="hudQuestionNum" class="px-4 py-2 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 font-cyber text-xl font-black text-indigo-300">Q1</span>
-                    <span id="hudQuestionType" class="text-sm font-bold text-slate-300">MULTIPLE CHOICE</span>
+                    <span id="hudQuestionNum" class="px-4 py-1.5 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 font-cyber text-lg font-black text-indigo-300">Q1</span>
+                    <span id="hudQuestionType" class="text-xs font-bold text-slate-300">MULTIPLE CHOICE</span>
                 </div>
 
                 <div class="col-span-4 flex flex-col items-center">
-                    <div id="hudTimerBig" class="font-cyber text-6xl font-black text-amber-300 neon-text-gold">30</div>
-                    <div class="w-48 h-2 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="hudTimerBig" class="font-cyber text-5xl font-black text-amber-300 neon-text-gold">30</div>
+                    <div class="w-44 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
                         <div id="hudTimerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-300" style="width: 100%"></div>
                     </div>
                 </div>
 
-                <div class="col-span-4 text-right space-y-1.5">
-                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Answers Locked In</div>
-                    <div class="font-cyber text-3xl font-black text-white">
-                        <span id="hudAnsweredCount" class="text-emerald-400">0</span> <span class="text-slate-500 text-xl">/ <span id="hudTotalPlayers">0</span></span>
+                <div class="col-span-4 text-right space-y-1">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Answers Locked In</div>
+                    <div class="font-cyber text-2xl font-black text-white">
+                        <span id="hudAnsweredCount" class="text-emerald-400">0</span> <span class="text-slate-500 text-lg">/ <span id="hudTotalPlayers">0</span></span>
                     </div>
                 </div>
             </div>
 
-            <div class="flex-1 flex flex-col justify-center bg-slate-950/60 border border-white/10 rounded-3xl p-8 overflow-y-auto space-y-6">
-                <div id="hudQuestionText" class="prose prose-invert max-w-none text-3xl font-bold text-white leading-snug text-center"></div>
-                <div id="hudOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2"></div>
+            <div class="flex-1 flex flex-col justify-center bg-slate-950/60 border border-white/10 rounded-3xl p-6 overflow-y-auto space-y-4">
+                <div id="hudQuestionText" class="prose prose-invert max-w-none text-2xl md:text-3xl font-bold text-white leading-snug text-center"></div>
+                <div id="hudOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1"></div>
             </div>
         </section>
 
         <!-- STAGE 3: REVEAL & ANALYTICS -->
-        <section id="stageReveal" class="hidden h-full esports-card rounded-3xl p-8 flex flex-col justify-between space-y-5">
-            <div class="flex justify-between items-center border-b border-white/10 pb-4">
+        <section id="stageReveal" class="hidden h-full esports-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3 shrink-0">
                 <div>
-                    <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-cyber text-xs font-black tracking-wider">ROUND RESULT</span>
-                    <h2 id="revealQuestionTitle" class="text-2xl font-extrabold text-white mt-1.5 line-clamp-1">เฉลยคำตอบ</h2>
+                    <span class="px-3 py-0.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-cyber text-xs font-black tracking-wider">ROUND RESULT</span>
+                    <h2 id="revealQuestionTitle" class="text-xl font-extrabold text-white mt-1 line-clamp-1">เฉลยคำตอบ</h2>
                 </div>
-                <div id="revealAccuracyBadge" class="px-4 py-2 rounded-2xl bg-sky-500/20 border border-sky-400/30 font-cyber text-lg font-black text-sky-300"></div>
+                <div id="revealAccuracyBadge" class="px-4 py-1.5 rounded-2xl bg-sky-500/20 border border-sky-400/30 font-cyber text-base font-black text-sky-300"></div>
             </div>
 
-            <div id="revealBarsContainer" class="flex-1 flex flex-col justify-center space-y-3.5 overflow-y-auto"></div>
+            <div id="revealBarsContainer" class="flex-1 flex flex-col justify-center space-y-3 overflow-y-auto"></div>
         </section>
 
         <!-- STAGE 4: E-SPORTS LEADERBOARD & PODIUM -->
-        <section id="stageLeaderboard" class="hidden h-full esports-card rounded-3xl p-8 flex flex-col justify-between space-y-6">
-            <div class="text-center">
-                <span class="px-4 py-1 rounded-full bg-amber-400/20 text-amber-300 font-cyber text-xs font-black tracking-widest">STANDINGS</span>
-                <h2 id="leaderboardHeading" class="font-cyber text-3xl font-black text-white mt-1 neon-text-cyan">TOP PLAYERS</h2>
+        <section id="stageLeaderboard" class="hidden h-full esports-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
+            <div class="text-center shrink-0">
+                <span class="px-4 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-cyber text-xs font-black tracking-widest">STANDINGS</span>
+                <h2 id="leaderboardHeading" class="font-cyber text-2xl font-black text-white mt-1 neon-text-cyan">TOP PLAYERS</h2>
             </div>
 
-            <div id="podiumContainer" class="grid grid-cols-3 gap-4 items-end max-w-3xl mx-auto w-full pt-4"></div>
-            <div id="runnerUpList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-4xl mx-auto w-full overflow-y-auto max-h-44"></div>
+            <div id="podiumContainer" class="grid grid-cols-3 gap-4 items-end max-w-3xl mx-auto w-full pt-2"></div>
+            <div id="runnerUpList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-w-4xl mx-auto w-full overflow-y-auto max-h-36"></div>
         </section>
 
     </main>
 
-    <!-- Live Battle Kill-Feed (Bottom Left) -->
-    <div id="killFeedContainer" class="fixed bottom-6 left-6 z-50 flex flex-col gap-2.5 max-w-md pointer-events-none"></div>
+    <!-- Persistent Live Battle Log Bar (Visible to whole class) -->
+    <section id="battleLogPanel" class="esports-card rounded-2xl px-5 py-3 shrink-0 border-purple-500/40">
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+                <span class="font-cyber text-xs font-black text-purple-300 tracking-wider uppercase">LIVE SKILL & BATTLE LOG</span>
+                <span id="battleLogCount" class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 font-cyber text-[10px] font-bold">0 EVENTS</span>
+            </div>
+            <span class="text-[11px] text-slate-400">รายการใช้สกิลทั้งหมดในห้อง (Steal ≤35% • กลับหัวจอ • โล่ป้องกัน)</span>
+        </div>
+        <div id="battleLogList" class="flex items-center gap-2.5 overflow-x-auto pb-1">
+            <div class="text-xs text-slate-500 italic py-1">ยังไม่มีการใช้สกิลในรอบนี้ — เตรียมพร้อมระวังตัวไว้ให้ดี!</div>
+        </div>
+    </section>
 
     <!-- Floating Mini QR Overlay (Bottom Right) -->
-    <div id="floatingMiniQr" class="hidden fixed bottom-6 right-6 z-50 esports-card p-3.5 rounded-2xl flex items-center gap-3.5 shadow-2xl border-sky-400/50 animate-pop">
+    <div id="floatingMiniQr" class="hidden fixed bottom-28 right-6 z-50 esports-card p-3.5 rounded-2xl flex items-center gap-3.5 shadow-2xl border-sky-400/50 animate-pop">
         <div class="p-2 bg-white rounded-xl">
             <div id="qrcodeMini"></div>
         </div>
@@ -194,10 +206,9 @@
         let sessionData = null;
         let questionsList = [];
         let participantsList = [];
+        let battleLogs = [];
         let timerInterval = null;
         let broadcastPollInterval = null;
-        const shownPowerupIds = new Set();
-        let lastPowerupCheckIso = new Date().toISOString();
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -250,6 +261,7 @@
             applySessionMetadata();
             await loadQuestionsForDeck(sess.active_deck_id);
             await loadParticipants();
+            await loadBattleLogs();
             subscribeBroadcastRealtime();
             startBroadcastFallbackPoller();
             await renderStageView();
@@ -260,7 +272,10 @@
             document.getElementById('topRoomCode').textContent = sessionData.room_code;
             document.getElementById('lobbyCodeHero').textContent = sessionData.room_code;
             document.getElementById('miniQrRoomCode').textContent = sessionData.room_code;
-            document.getElementById('powerupsModeTag').classList.toggle('hidden', sessionData.enable_powerups === false);
+
+            const pwrEnabled = sessionData.enable_powerups !== false;
+            document.getElementById('powerupsModeTag').classList.toggle('hidden', !pwrEnabled);
+            document.getElementById('battleLogPanel').classList.toggle('hidden', !pwrEnabled);
 
             const lockEl = document.getElementById('lobbyLockStatus');
             if (sessionData.is_locked) {
@@ -278,46 +293,61 @@
 
             const qrMain = document.getElementById('qrcodeMain');
             if (qrMain.innerHTML === '') {
-                new QRCode(qrMain, { text: studentUrl, width: 230, height: 230, colorDark: '#05070e', colorLight: '#ffffff' });
+                new QRCode(qrMain, { text: studentUrl, width: 210, height: 210, colorDark: '#05070e', colorLight: '#ffffff' });
             }
             const qrMini = document.getElementById('qrcodeMini');
             if (qrMini.innerHTML === '') {
-                new QRCode(qrMini, { text: studentUrl, width: 84, height: 84, colorDark: '#05070e', colorLight: '#ffffff' });
+                new QRCode(qrMini, { text: studentUrl, width: 80, height: 80, colorDark: '#05070e', colorLight: '#ffffff' });
             }
         }
 
-        function pushKillFeedBanner(ev) {
-            if (!ev || !ev.id || shownPowerupIds.has(ev.id)) return;
-            shownPowerupIds.add(ev.id);
+        async function loadBattleLogs() {
+            if (!sessionId) return;
+            const { data } = await db.from('live_powerups')
+                .select('*')
+                .eq('session_id', sessionId)
+                .order('created_at', { ascending: false })
+                .limit(25);
 
-            const container = document.getElementById('killFeedContainer');
-            const item = document.createElement('div');
+            battleLogs = data || [];
+            renderBattleLogStrip();
+        }
 
-            let borderStyle = 'border-sky-400/60 bg-slate-950/90';
-            let textHtml = '';
+        function renderBattleLogStrip() {
+            const listEl = document.getElementById('battleLogList');
+            const countEl = document.getElementById('battleLogCount');
+            countEl.textContent = `${battleLogs.length} EVENTS`;
 
-            if (ev.powerup_type === 'STEAL') {
-                borderStyle = 'border-rose-500 bg-rose-950/90';
-                textHtml = `🃏 <strong class="text-amber-300">${escapeHtml(ev.actor_name)}</strong> ขโมย <strong class="text-rose-300">${ev.amount} PTS</strong> จาก <strong>${escapeHtml(ev.target_name)}</strong>!`;
-            } else if (ev.powerup_type === 'FLIP') {
-                borderStyle = 'border-purple-500 bg-purple-950/90';
-                textHtml = `🌀 <strong class="text-amber-300">${escapeHtml(ev.actor_name)}</strong> ส่งคลื่นกลับหัวจอใส่ <strong>${escapeHtml(ev.target_name)}</strong>!`;
-            } else if (ev.powerup_type === 'BLOCKED_STEAL' || ev.powerup_type === 'BLOCKED_FLIP') {
-                borderStyle = 'border-sky-400 bg-sky-950/90';
-                textHtml = `🛡️ <strong class="text-sky-300">${escapeHtml(ev.target_name)}</strong> ใช้โล่ป้องกันการโจมตีของ <strong>${escapeHtml(ev.actor_name)}</strong>!`;
-            } else {
+            if (battleLogs.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 italic py-1">ยังไม่มีการใช้สกิลในรอบนี้ — เตรียมพร้อมระวังตัวไว้ให้ดี!</div>`;
                 return;
             }
 
-            item.className = `animate-feed px-5 py-3.5 rounded-2xl border-2 ${borderStyle} text-white text-base shadow-2xl backdrop-blur-xl`;
-            item.innerHTML = textHtml;
-            container.appendChild(item);
+            listEl.innerHTML = battleLogs.map((ev, idx) => {
+                const timeStr = new Date(ev.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const isNewest = idx === 0;
+                let badgeClass = 'bg-slate-900/90 border-white/15';
+                let msgHtml = '';
 
-            setTimeout(() => {
-                item.style.opacity = '0';
-                item.style.transition = 'opacity 0.4s ease';
-                setTimeout(() => item.remove(), 450);
-            }, 5000);
+                if (ev.powerup_type === 'STEAL') {
+                    badgeClass = isNewest ? 'bg-rose-950/90 border-rose-400 shadow-lg shadow-rose-500/20' : 'bg-rose-950/50 border-rose-500/40';
+                    msgHtml = `🃏 <strong class="text-amber-300">${escapeHtml(ev.actor_name)}</strong> ขโมย <strong class="text-rose-300">+${ev.amount} PTS</strong> จาก <strong>${escapeHtml(ev.target_name)}</strong>`;
+                } else if (ev.powerup_type === 'FLIP') {
+                    badgeClass = isNewest ? 'bg-purple-950/90 border-purple-400 shadow-lg shadow-purple-500/20' : 'bg-purple-950/50 border-purple-500/40';
+                    msgHtml = `🌀 <strong class="text-amber-300">${escapeHtml(ev.actor_name)}</strong> กลับหัวจอใส่ <strong>${escapeHtml(ev.target_name)}</strong>`;
+                } else if (ev.powerup_type === 'BLOCKED_STEAL' || ev.powerup_type === 'BLOCKED_FLIP') {
+                    badgeClass = isNewest ? 'bg-sky-950/90 border-sky-400 shadow-lg shadow-sky-500/20' : 'bg-sky-950/50 border-sky-500/40';
+                    msgHtml = `🛡️ <strong class="text-sky-300">${escapeHtml(ev.target_name)}</strong> กันสกิลของ <strong>${escapeHtml(ev.actor_name)}</strong> ได้!`;
+                }
+
+                return `
+                    <div class="${isNewest ? 'animate-feed' : ''} shrink-0 px-3.5 py-2 rounded-xl border ${badgeClass} flex items-center gap-2 text-xs text-white">
+                        ${isNewest ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-cyber text-[9px] font-black">NEW</span>' : ''}
+                        <span class="text-[10px] text-slate-400 font-mono">[${timeStr}]</span>
+                        <span>${msgHtml}</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         async function loadQuestionsForDeck(deckId) {
@@ -335,7 +365,7 @@
             document.getElementById('hudTotalPlayers').textContent = participantsList.length;
 
             document.getElementById('lobbyRosterGrid').innerHTML = participantsList.map(p => `
-                <div class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/40 text-white font-bold text-base shadow-lg flex items-center gap-2">
+                <div class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/40 text-white font-bold text-sm shadow-lg flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span>${escapeHtml(p.nickname)}</span>
                     ${p.has_shield ? '<span title="มีโล่ป้องกัน">🛡️</span>' : ''}
@@ -376,9 +406,9 @@
                 })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'live_participants', filter: `session_id=eq.${sessionId}` }, () => loadParticipants())
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'live_responses', filter: `session_id=eq.${sessionId}` }, () => updateHudResponseCount())
-                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_powerups', filter: `session_id=eq.${sessionId}` }, (payload) => {
-                    pushKillFeedBanner(payload.new);
-                    loadParticipants();
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'live_powerups', filter: `session_id=eq.${sessionId}` }, async () => {
+                    await loadBattleLogs();
+                    await loadParticipants();
                 })
                 .subscribe((status) => {
                     const badge = document.getElementById('liveBadgeIndicator');
@@ -392,36 +422,21 @@
                 });
         }
 
-        // ระบบสำรองข้อมูลอัตโนมัติทุก 2.5 วินาที ป้องกันหน้าจอค้างเมื่อ WebSocket หลุด
         function startBroadcastFallbackPoller() {
             clearInterval(broadcastPollInterval);
             broadcastPollInterval = setInterval(async () => {
                 if (!sessionId) return;
 
-                // 1. ซิงก์สถานะห้องล่าสุด
                 const { data: freshSess } = await db.from('live_sessions').select('*').eq('id', sessionId).single();
                 if (freshSess) {
                     await handleSessionChange(freshSess);
                 }
 
-                // 2. ซิงก์รายชื่อและคะแนนผู้เล่น
                 await loadParticipants();
+                await loadBattleLogs();
 
-                // 3. อัปเดตจำนวนคนตอบในข้อปัจจุบัน
                 if (sessionData && sessionData.status === 'QUESTION') {
                     await updateHudResponseCount();
-                }
-
-                // 4. เช็กเหตุการณ์ใช้สกิลล่าสุดสำหรับ Kill-Feed
-                const { data: recentPowerups } = await db.from('live_powerups')
-                    .select('*')
-                    .eq('session_id', sessionId)
-                    .gt('created_at', lastPowerupCheckIso)
-                    .order('created_at', { ascending: true });
-
-                if (recentPowerups && recentPowerups.length > 0) {
-                    lastPowerupCheckIso = recentPowerups[recentPowerups.length - 1].created_at;
-                    recentPowerups.forEach(ev => pushKillFeedBanner(ev));
                 }
             }, 2500);
         }
@@ -465,9 +480,9 @@
                         ];
                         const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
                         optGrid.innerHTML = (cfg.options || []).map((o, i) => `
-                            <div class="p-5 rounded-2xl bg-gradient-to-r ${colors[i % colors.length]} border flex items-center gap-4">
-                                <span class="w-11 h-11 rounded-xl bg-slate-950/80 font-cyber text-xl font-black flex items-center justify-center shrink-0">${letters[i] || i + 1}</span>
-                                <div class="prose prose-invert max-w-none text-lg font-bold text-white">${renderMarkdown(o)}</div>
+                            <div class="p-4 rounded-2xl bg-gradient-to-r ${colors[i % colors.length]} border flex items-center gap-3.5">
+                                <span class="w-10 h-10 rounded-xl bg-slate-950/80 font-cyber text-lg font-black flex items-center justify-center shrink-0">${letters[i] || i + 1}</span>
+                                <div class="prose prose-invert max-w-none text-base md:text-lg font-bold text-white">${renderMarkdown(o)}</div>
                             </div>
                         `).join('');
                     } else {
@@ -548,21 +563,21 @@
                     const pct = Math.round((cnt / total) * 100);
                     const isCorr = q.question_type === 'multiple_choice' && String(cfg.correct_index) === String(idx);
                     return `
-                        <div class="p-4 rounded-2xl border ${isCorr ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]' : 'bg-white/5 border-white/10'} space-y-2">
-                            <div class="flex justify-between items-center text-lg">
+                        <div class="p-3.5 rounded-2xl border ${isCorr ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]' : 'bg-white/5 border-white/10'} space-y-1.5">
+                            <div class="flex justify-between items-center text-base">
                                 <div class="flex items-center gap-3 font-bold ${isCorr ? 'text-emerald-300' : 'text-white'}">
-                                    <span class="w-9 h-9 rounded-xl bg-slate-950 font-cyber text-base flex items-center justify-center">${labels[idx] || idx + 1}</span>
+                                    <span class="w-8 h-8 rounded-xl bg-slate-950 font-cyber text-sm flex items-center justify-center">${labels[idx] || idx + 1}</span>
                                     <span>${renderMarkdown(opt)}</span>
-                                    ${isCorr ? '<span class="px-3 py-0.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber text-xs font-black">ANSWER</span>' : ''}
+                                    ${isCorr ? '<span class="px-2.5 py-0.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber text-[10px] font-black">ANSWER</span>' : ''}
                                 </div>
-                                <span class="font-cyber font-black text-sky-300">${cnt} <span class="text-sm text-slate-400">(${pct}%)</span></span>
+                                <span class="font-cyber font-black text-sky-300">${cnt} <span class="text-xs text-slate-400">(${pct}%)</span></span>
                             </div>
-                            <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden">
+                            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
                                 <div class="h-full ${isCorr ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-sky-500'} transition-all duration-700" style="width: ${pct}%"></div>
                             </div>
                         </div>
                     `;
-                }).join('') + (cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-base text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : '');
+                }).join('') + (cfg.explanation ? `<div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sm text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : '');
             } else {
                 const correctCount = respList.filter(r => r.is_correct).length;
                 document.getElementById('revealAccuracyBadge').textContent = `${correctCount} / ${respList.length} CORRECT`;
@@ -572,11 +587,11 @@
                 else if (q.question_type === 'matching') ansHtml = (cfg.pairs || []).map(p => `${p.left} ➔ ${p.right}`).join('<br>');
 
                 container.innerHTML = `
-                    <div class="p-6 rounded-3xl bg-emerald-500/20 border-2 border-emerald-400 text-center space-y-2">
+                    <div class="p-5 rounded-3xl bg-emerald-500/20 border-2 border-emerald-400 text-center space-y-2">
                         <div class="font-cyber text-xs font-black text-emerald-300 tracking-widest">CORRECT ANSWER</div>
                         <div class="text-2xl font-extrabold text-white">${ansHtml}</div>
                     </div>
-                    ${cfg.explanation ? `<div class="p-4 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-base text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
+                    ${cfg.explanation ? `<div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sm text-sky-100"><strong class="text-sky-300">คำอธิบาย:</strong> ${renderMarkdown(cfg.explanation)}</div>` : ''}
                 `;
             }
         }
@@ -593,10 +608,10 @@
                 if (!player) return `<div></div>`;
                 return `
                     <div class="flex flex-col items-center text-center animate-pop">
-                        <div class="text-3xl mb-1">${crown}</div>
-                        <div class="font-bold text-base text-white truncate max-w-[160px] mb-1">${escapeHtml(player.nickname)}</div>
-                        <div class="font-cyber text-sm font-black text-amber-300 mb-2">${player.score || 0} PTS</div>
-                        <div class="w-full ${heightClass} rounded-t-3xl bg-gradient-to-t ${colorClass} border-t-2 flex items-center justify-center font-cyber text-4xl font-black text-white shadow-2xl">
+                        <div class="text-2xl mb-1">${crown}</div>
+                        <div class="font-bold text-sm text-white truncate max-w-[160px] mb-0.5">${escapeHtml(player.nickname)}</div>
+                        <div class="font-cyber text-xs font-black text-amber-300 mb-1.5">${player.score || 0} PTS</div>
+                        <div class="w-full ${heightClass} rounded-t-3xl bg-gradient-to-t ${colorClass} border-t-2 flex items-center justify-center font-cyber text-3xl font-black text-white shadow-2xl">
                             #${rank}
                         </div>
                     </div>
@@ -604,18 +619,18 @@
             };
 
             podium.innerHTML =
-                buildPedestal(p2, 2, 'h-28', 'from-slate-700/80 to-slate-500/40 border-slate-300', '🥈') +
-                buildPedestal(p1, 1, 'h-40', 'from-amber-500/60 to-yellow-400/30 border-amber-300', '👑') +
-                buildPedestal(p3, 3, 'h-20', 'from-orange-700/70 to-amber-700/30 border-orange-400', '🥉');
+                buildPedestal(p2, 2, 'h-24', 'from-slate-700/80 to-slate-500/40 border-slate-300', '🥈') +
+                buildPedestal(p1, 1, 'h-32', 'from-amber-500/60 to-yellow-400/30 border-amber-300', '👑') +
+                buildPedestal(p3, 3, 'h-16', 'from-orange-700/70 to-amber-700/30 border-orange-400', '🥉');
 
             const rest = participantsList.slice(3, 9);
             runnerList.innerHTML = rest.map((p, i) => `
-                <div class="px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center">
+                <div class="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center">
                     <div class="flex items-center gap-3">
-                        <span class="font-cyber text-sm font-bold text-slate-400">#${i + 4}</span>
-                        <span class="font-bold text-sm text-white">${escapeHtml(p.nickname)}</span>
+                        <span class="font-cyber text-xs font-bold text-slate-400">#${i + 4}</span>
+                        <span class="font-bold text-xs text-white">${escapeHtml(p.nickname)}</span>
                     </div>
-                    <span class="font-cyber text-sm font-black text-sky-400">${p.score || 0}</span>
+                    <span class="font-cyber text-xs font-black text-sky-400">${p.score || 0}</span>
                 </div>
             `).join('');
         }
